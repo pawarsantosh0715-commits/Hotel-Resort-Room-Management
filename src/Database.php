@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App;
+
+use PDO;
+use PDOException;
+use RuntimeException;
+
+/**
+ * PDO database connection manager supporting SQLite (default) and MySQL.
+ */
+final class Database
+{
+    private static ?PDO $instance = null;
+
+    public static function getConnection(): PDO
+    {
+        if (self::$instance !== null) {
+            return self::$instance;
+        }
+
+        $driver = getenv('DB_DRIVER') ?: 'sqlite';
+
+        try {
+            if ($driver === 'mysql') {
+                $host = getenv('DB_HOST') ?: '127.0.0.1';
+                $port = getenv('DB_PORT') ?: '3306';
+                $dbName = getenv('DB_NAME') ?: 'hotel_resort_db';
+                $user = getenv('DB_USER') ?: 'root';
+                $pass = getenv('DB_PASS') ?: '';
+
+                $dsn = "mysql:host={$host};port={$port};dbname={$dbName};charset=utf8mb4";
+                $pdo = new PDO($dsn, $user, $pass, [
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                    PDO::ATTR_EMULATE_PREPARES => false,
+                ]);
+            } else {
+                $storageDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'storage';
+                if (!is_dir($storageDir)) {
+                    mkdir($storageDir, 0775, true);
+                }
+
+                $dbPath = getenv('DB_SQLITE_PATH') ?: ($storageDir . DIRECTORY_SEPARATOR . 'hotel.sqlite');
+                $isNewDb = !file_exists($dbPath);
+
+                $pdo = new PDO('sqlite:' . $dbPath, null, null, [
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                ]);
+                $pdo->exec('PRAGMA foreign_keys = ON;');
+
+                if ($isNewDb) {
+                    self::initializeSqlite($pdo);
+                }
+            }
+
+            self::$instance = $pdo;
+            return $pdo;
+        } catch (PDOException $e) {
+            throw new RuntimeException('Database connection failed: ' . $e->getMessage(), 0, $e);
+        }
+    }
+
+    /**
+     * Auto-creates tables and seeds initial data on first SQLite run.
+     */
+    private static function initializeSqlite(PDO $pdo): void
+    {
+        $baseDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'database';
+        $schemaSql = file_get_contents($baseDir . DIRECTORY_SEPARATOR . 'schema_sqlite.sql');
+        if ($schemaSql === false) {
+            throw new RuntimeException('Unable to read database/schema_sqlite.sql');
+        }
+        $pdo->exec($schemaSql);
+
+        $seedSql = file_get_contents($baseDir . DIRECTORY_SEPARATOR . 'seed.sql');
+        if ($seedSql !== false) {
+            $pdo->exec($seedSql);
+        }
+    }
+}
