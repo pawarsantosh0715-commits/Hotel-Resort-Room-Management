@@ -97,3 +97,18 @@ CREATE INDEX IF NOT EXISTS idx_reservations_guest ON reservations(guest_id);
 CREATE INDEX IF NOT EXISTS idx_reservations_room_dates ON reservations(room_id, check_in_date, check_out_date);
 CREATE INDEX IF NOT EXISTS idx_reservations_status ON reservations(status);
 CREATE INDEX IF NOT EXISTS idx_room_bills_status ON room_bills(payment_status);
+
+CREATE TABLE IF NOT EXISTS room_photos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    room_type_id INTEGER NOT NULL,
+    url VARCHAR(500) NOT NULL,
+    caption VARCHAR(200),
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_primary INTEGER NOT NULL DEFAULT 0 CHECK (is_primary IN (0, 1)),
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (room_type_id) REFERENCES room_types(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_room_photos_type ON room_photos(room_type_id, sort_order);

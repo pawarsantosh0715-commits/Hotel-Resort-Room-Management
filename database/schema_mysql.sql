@@ -101,3 +101,18 @@ CREATE TABLE IF NOT EXISTS room_bills (
         ON UPDATE CASCADE
         ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS room_photos (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    room_type_id BIGINT UNSIGNED NOT NULL,
+    url VARCHAR(500) NOT NULL,
+    caption VARCHAR(200),
+    sort_order INT NOT NULL DEFAULT 0,
+    is_primary TINYINT(1) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_room_photos_type (room_type_id, sort_order),
+    CONSTRAINT fk_room_photos_room_type
+        FOREIGN KEY (room_type_id) REFERENCES room_types(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+) ENGINE=InnoDB;

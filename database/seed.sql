@@ -32,3 +32,13 @@ INSERT INTO room_bills (reservation_id, bill_number, room_charges, extras_charge
 (2, 'BILL-2026-5002', 2100.00, 240.00, 280.80, 150.00, 2470.80, 2470.80, 'paid', 'online', '2026-12-22 14:15:00', '5 nights Beachfront Suite + VIP discount'),
 (3, 'BILL-2026-5003', 960.00, 0.00, 115.20, 0.00, 1075.20, 0.00, 'unpaid', NULL, NULL, '4 nights Deluxe Ocean View'),
 (4, 'BILL-2026-5004', 280.00, 45.00, 39.00, 0.00, 364.00, 364.00, 'paid', 'cash', '2026-12-20 11:00:00', '2 nights Standard Garden + Shuttle');
+
+INSERT INTO room_photos (room_type_id, url, caption, sort_order, is_primary) VALUES
+(1, '/assets/rooms/std-garden-1.jpg', 'Standard Garden Room with private balcony', 1, 1),
+(1, '/assets/rooms/std-garden-2.jpg', 'Tropical garden courtyard view', 2, 0),
+(2, '/assets/rooms/dlx-ocean-1.jpg', 'Deluxe Ocean View king bedroom', 1, 1),
+(2, '/assets/rooms/dlx-ocean-2.jpg', 'Panoramic oceanfront terrace', 2, 0),
+(3, '/assets/rooms/ste-beach-1.jpg', 'Beachfront Suite living area', 1, 1),
+(3, '/assets/rooms/ste-beach-2.jpg', 'Deep soaking tub & rain shower', 2, 0),
+(4, '/assets/rooms/vla-cliff-1.jpg', 'Presidential Cliff Villa infinity pool', 1, 1),
+(4, '/assets/rooms/vla-cliff-2.jpg', 'Private sunset dining deck', 2, 0);

@@ -42,7 +42,7 @@ $guestModel = new Guest($db);
 $reservationModel = new Reservation($db);
 $billModel = new RoomBill($db);
 
-$allowedTabs = ['schema', 'rooms', 'guests', 'reservations', 'bills'];
+$allowedTabs = ['schema', 'availability', 'rooms', 'guests', 'reservations', 'bills'];
 $tab = in_array($_GET['tab'] ?? 'schema', $allowedTabs, true) ? (string) $_GET['tab'] : 'schema';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -75,6 +75,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $reservationModel->updateStatus((int) $_POST['reservation_id'], (string) $_POST['status']);
                 $_SESSION['flash_success'] = 'Reservation status updated.';
                 break;
+            case 'reception_transition':
+                $res = $reservationModel->transitionStatus(
+                    (int) $_POST['reservation_id'],
+                    null,
+                    (string) $_POST['target_status']
+                );
+                $_SESSION['flash_success'] = "{$res['booking_reference']} transitioned to {$res['status']} (Room {$res['room']['room_number']} is now {$res['room']['status']}).";
+                break;
             case 'record_payment':
                 $billModel->recordPayment((int) $_POST['bill_id'], (float) $_POST['amount'], (string) $_POST['payment_method']);
                 $_SESSION['flash_success'] = 'Payment recorded.';
@@ -98,6 +106,20 @@ $rooms = $roomModel->all();
 $guests = $guestModel->all();
 $reservations = $reservationModel->all();
 $bills = $billModel->all();
+
+$availCheckIn = (string) ($_GET['check_in'] ?? date('Y-m-d'));
+$availCheckOut = (string) ($_GET['check_out'] ?? date('Y-m-d', strtotime('+2 days')));
+$availRoomTypeId = isset($_GET['room_type_id']) && $_GET['room_type_id'] !== '' ? (int) $_GET['room_type_id'] : null;
+$availGuests = max(1, (int) ($_GET['num_guests'] ?? 1));
+$availableRooms = [];
+$availError = null;
+if ($tab === 'availability') {
+    try {
+        $availableRooms = $roomModel->findAvailable($availCheckIn, $availCheckOut, $availRoomTypeId, $availGuests);
+    } catch (Throwable $ex) {
+        $availError = $ex->getMessage();
+    }
+}
 
 $availableRoomsCount = count(array_filter($rooms, static fn(array $r): bool => $r['status'] === 'available'));
 $activeReservationsCount = count(array_filter($reservations, static fn(array $r): bool => in_array($r['status'], ['confirmed', 'checked_in'], true)));
@@ -126,6 +148,7 @@ $outstandingBalance = array_reduce(
 
 <nav class="nav">
     <a href="?tab=schema" class="<?= $tab === 'schema' ? 'active' : '' ?>">DB Schema &amp; Overview</a>
+    <a href="?tab=availability" class="<?= $tab === 'availability' ? 'active' : '' ?>">Availability Search</a>
     <a href="?tab=rooms" class="<?= $tab === 'rooms' ? 'active' : '' ?>">Room Types &amp; Rooms (<?= count($rooms) ?>)</a>
     <a href="?tab=guests" class="<?= $tab === 'guests' ? 'active' : '' ?>">Guests (<?= count($guests) ?>)</a>
     <a href="?tab=reservations" class="<?= $tab === 'reservations' ? 'active' : '' ?>">Reservations (<?= count($reservations) ?>)</a>
@@ -214,6 +237,82 @@ $outstandingBalance = array_reduce(
                 </div>
             </div>
         </section>
+    <?php elseif ($tab === 'availability'): ?>
+        <section class="card">
+            <h2>Date-Overlap Room Availability Search</h2>
+            <p class="subtitle" style="margin-top:0;color:var(--slate-500);">
+                Uses half-open interval logic <span class="mono">[check_in_date, check_out_date)</span> so same-day check-out/check-in turnover is allowed while overlapping active bookings are blocked.
+            </p>
+            <form method="get" class="form-grid">
+                <input type="hidden" name="tab" value="availability">
+                <div><label>Check-in Date</label><input type="date" name="check_in" value="<?= e($availCheckIn) ?>" required></div>
+                <div><label>Check-out Date</label><input type="date" name="check_out" value="<?= e($availCheckOut) ?>" required></div>
+                <div>
+                    <label>Room Type</label>
+                    <select name="room_type_id">
+                        <option value="">All Types</option>
+                        <?php foreach ($roomTypes as $rt): ?>
+                            <option value="<?= (int) $rt['id'] ?>" <?= $availRoomTypeId === (int) $rt['id'] ? 'selected' : '' ?>>
+                                <?= e($rt['name']) ?> ($<?= number_format((float) $rt['base_rate'], 2) ?>)
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div><label>Guests</label><input type="number" min="1" name="num_guests" value="<?= (int) $availGuests ?>" required></div>
+                <div><button type="submit">Check Availability</button></div>
+            </form>
+        </section>
+
+        <?php if ($availError): ?>
+            <div class="alert alert-error"><?= e($availError) ?></div>
+        <?php else: ?>
+            <section class="card">
+                <h2>Available Rooms (<?= count($availableRooms) ?>) for <span class="mono"><?= e($availCheckIn) ?> &rarr; <?= e($availCheckOut) ?></span></h2>
+                <?php if ($availableRooms === []): ?>
+                    <p>No rooms match your criteria for those dates.</p>
+                <?php else: ?>
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Room #</th>
+                            <th>Type</th>
+                            <th>Floor</th>
+                            <th>Max Occ.</th>
+                            <th>Rate / Night</th>
+                            <th>Quick Book</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach ($availableRooms as $ar): ?>
+                            <tr>
+                                <td class="mono"><strong><?= e($ar['room_number']) ?></strong></td>
+                                <td><?= e($ar['room_type_name']) ?> <small class="mono">(<?= e($ar['room_type_code']) ?>)</small></td>
+                                <td><?= (int) $ar['floor'] ?></td>
+                                <td><?= (int) $ar['max_occupancy'] ?></td>
+                                <td>$<?= number_format((float) $ar['base_rate'], 2) ?></td>
+                                <td>
+                                    <form method="post" class="inline-form">
+                                        <input type="hidden" name="action" value="create_reservation">
+                                        <input type="hidden" name="return_tab" value="reservations">
+                                        <input type="hidden" name="room_id" value="<?= (int) $ar['id'] ?>">
+                                        <input type="hidden" name="check_in_date" value="<?= e($availCheckIn) ?>">
+                                        <input type="hidden" name="check_out_date" value="<?= e($availCheckOut) ?>">
+                                        <input type="hidden" name="num_guests" value="<?= (int) $availGuests ?>">
+                                        <select name="guest_id" required>
+                                            <?php foreach ($guests as $g): ?>
+                                                <option value="<?= (int) $g['id'] ?>"><?= e($g['first_name'] . ' ' . $g['last_name']) ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <button type="submit" class="btn-sm">Book</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                <?php endif; ?>
+            </section>
+        <?php endif; ?>
     <?php elseif ($tab === 'rooms'): ?>
         <section class="card">
             <h2>Room Types</h2>
@@ -270,6 +369,7 @@ $outstandingBalance = array_reduce(
                     <th>Status</th>
                     <th>Notes</th>
                     <th>Change Status</th>
+                    <th>Details API</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -294,6 +394,7 @@ $outstandingBalance = array_reduce(
                                 <button type="submit" class="btn-sm">Save</button>
                             </form>
                         </td>
+                        <td><a class="mono" href="api/room-details.php?room_id=<?= (int) $r['id'] ?>&amp;meal_plan=CP" target="_blank">JSON</a></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
@@ -450,6 +551,23 @@ $outstandingBalance = array_reduce(
                             <?php endif; ?>
                         </td>
                         <td>
+                            <?php if ($res['status'] === 'confirmed'): ?>
+                                <form method="post" class="inline-form">
+                                    <input type="hidden" name="action" value="reception_transition">
+                                    <input type="hidden" name="return_tab" value="reservations">
+                                    <input type="hidden" name="reservation_id" value="<?= (int) $res['id'] ?>">
+                                    <input type="hidden" name="target_status" value="checked_in">
+                                    <button type="submit" class="btn-sm">Check In</button>
+                                </form>
+                            <?php elseif ($res['status'] === 'checked_in'): ?>
+                                <form method="post" class="inline-form">
+                                    <input type="hidden" name="action" value="reception_transition">
+                                    <input type="hidden" name="return_tab" value="reservations">
+                                    <input type="hidden" name="reservation_id" value="<?= (int) $res['id'] ?>">
+                                    <input type="hidden" name="target_status" value="checked_out">
+                                    <button type="submit" class="btn-sm">Check Out</button>
+                                </form>
+                            <?php endif; ?>
                             <form method="post" class="inline-form">
                                 <input type="hidden" name="action" value="update_reservation_status">
                                 <input type="hidden" name="return_tab" value="reservations">
