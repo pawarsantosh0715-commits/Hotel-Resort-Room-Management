@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { MEAL_PLANS } from '../data/mockdata';
 import './RoomDetailModal.css';
 
@@ -6,9 +6,22 @@ export default function RoomDetailModal({ room, onClose, onBookWithPlan }) {
   const [imgIdx, setImgIdx] = useState(0);
   const [selectedPlan, setSelectedPlan] = useState('CP');
 
+  const images = room?.images || [];
+  const totalImages = images.length;
+
+  // Auto-swipe every 2 seconds (resets whenever imgIdx changes)
+  useEffect(() => {
+    if (totalImages <= 1) return;
+
+    const timer = setInterval(() => {
+      setImgIdx((prev) => (prev + 1) % totalImages);
+    }, 2000);
+
+    return () => clearInterval(timer);
+  }, [totalImages, imgIdx]);
+
   if (!room) return null;
 
-  const images = room.images || [];
   const nextImg = () => setImgIdx((prev) => (prev + 1) % images.length);
   const prevImg = () => setImgIdx((prev) => (prev - 1 + images.length) % images.length);
 
@@ -20,7 +33,20 @@ export default function RoomDetailModal({ room, onClose, onBookWithPlan }) {
       <div className="rdm-panel" onClick={(e) => e.stopPropagation()}>
         {/* Image Carousel */}
         <div className="rdm-carousel">
-          <img src={images[imgIdx]} alt={`${room.name} ${imgIdx + 1}`} />
+          <div
+            className="rdm-carousel-track"
+            style={{ transform: `translateX(-${imgIdx * 100}%)` }}
+          >
+            {images.map((src, i) => (
+              <img
+                key={i}
+                src={src}
+                alt={`${room.name} ${i + 1}`}
+                className="rdm-carousel-slide"
+              />
+            ))}
+          </div>
+
           <button className="rdm-close" onClick={onClose}>×</button>
 
           {images.length > 1 && (
