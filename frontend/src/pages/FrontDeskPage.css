@@ -1,0 +1,77 @@
+.fd-legend-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.fd-stat-pill {
+  background: #fff;
+  border-radius: 16px;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border-soft);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 8px 20px rgba(19, 42, 36, 0.04);
+}
+
+.fd-board-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1.25rem;
+}
+
+.fd-room-tile {
+  border-radius: 20px;
+  padding: 1.4rem;
+  border: 2px solid transparent;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.fd-room-tile:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.08);
+}
+
+.fd-room-tile.tile-available {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+
+.fd-room-tile.tile-occupied {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.fd-room-tile.tile-cleaning {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+.fd-room-tile.tile-maintenance {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+
+.fd-room-num {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--forest);
+  line-height: 1;
+}
+
+.fd-status-select {
+  margin-top: 0.4rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  background: #fff;
+  font-weight: 600;
+  font-size: 0.84rem;
+  cursor: pointer;
+}

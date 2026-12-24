@@ -1,0 +1,68 @@
+.folio-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.folio-sheet {
+  max-width: 820px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 20px;
+  padding: 2.8rem;
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-soft);
+}
+
+.folio-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-bottom: 1.5rem;
+  border-bottom: 2px solid var(--forest);
+  margin-bottom: 1.8rem;
+}
+
+.folio-brand {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 2.1rem;
+  font-weight: 700;
+  color: var(--forest);
+  line-height: 1.1;
+}
+
+.folio-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+  font-size: 0.9rem;
+}
+
+.folio-totals {
+  margin-left: auto;
+  max-width: 300px;
+  margin-top: 1.5rem;
+  font-size: 0.92rem;
+}
+
+.folio-total-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.45rem 0;
+}
+
+.folio-grand-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.8rem 0;
+  margin-top: 0.4rem;
+  border-top: 2px solid var(--forest);
+  border-bottom: 2px solid var(--forest);
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--forest);
+}

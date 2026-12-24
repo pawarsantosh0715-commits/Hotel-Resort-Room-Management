@@ -1,0 +1,85 @@
+.ag-navbar-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  padding: 0.75rem 4%;
+  background: linear-gradient(to bottom, rgba(248, 245, 240, 0.92), transparent);
+}
+
+.ag-navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.75rem;
+  border-radius: 999px;
+  background: rgba(19, 42, 36, 0.92);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(197, 164, 109, 0.35);
+  box-shadow: 0 14px 36px rgba(19, 42, 36, 0.2);
+}
+
+.ag-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--gold);
+  cursor: pointer;
+  letter-spacing: 0.03em;
+}
+
+.ag-logo-emblem {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+  display: grid;
+  place-items: center;
+  font-size: 0.95rem;
+  background: rgba(197, 164, 109, 0.12);
+}
+
+.ag-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.ag-nav-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: rgba(255, 255, 255, 0.84);
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.ag-nav-btn:hover {
+  color: #fff;
+  border-color: rgba(197, 164, 109, 0.45);
+}
+
+.ag-nav-btn.active {
+  background: var(--gold);
+  color: var(--forest);
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(197, 164, 109, 0.35);
+}
+
+@media (max-width: 780px) {
+  .ag-navbar {
+    border-radius: 20px;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+  }
+  .ag-nav-links {
+    justify-content: center;
+  }
+}

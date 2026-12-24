@@ -1,0 +1,46 @@
+.ag-brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: var(--gold, #c5a46d);
+  cursor: pointer;
+  user-select: none;
+  transition: opacity 0.25s ease;
+}
+
+.ag-brand-logo.is-dark {
+  color: var(--forest, #132a24);
+}
+
+.ag-brand-svg {
+  flex-shrink: 0;
+  transition: transform 0.35s ease;
+}
+
+.ag-brand-logo:hover .ag-brand-svg {
+  transform: scale(1.06);
+}
+
+.ag-brand-wordmark {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.ag-brand-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.48rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: inherit;
+}
+
+.ag-brand-sub {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  opacity: 0.78;
+  margin-top: 0.2rem;
+}

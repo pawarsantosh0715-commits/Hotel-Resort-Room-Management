@@ -1,0 +1,149 @@
+.gd-wrapper {
+  padding: 2.5rem 5% 4rem;
+}
+
+.gd-container {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.gd-back-btn {
+  background: transparent;
+  border: 1px solid var(--border-soft);
+  color: var(--forest);
+  padding: 0.55rem 1.2rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 1.5rem;
+  transition: all 0.2s ease;
+}
+
+.gd-back-btn:hover {
+  background: var(--forest);
+  color: var(--gold);
+  border-color: var(--forest);
+}
+
+.gd-hero-card {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  background: #fff;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-soft);
+}
+
+.gd-media {
+  position: relative;
+  min-height: 460px;
+}
+
+.gd-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gd-category {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  background: rgba(19, 42, 36, 0.88);
+  color: var(--gold);
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.gd-content {
+  padding: 2.5rem 2.4rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.gd-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(2rem, 3.2vw, 2.8rem);
+  color: var(--forest);
+  font-weight: 600;
+  line-height: 1.1;
+  margin: 0.35rem 0 1rem;
+}
+
+.gd-desc {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  line-height: 1.7;
+  margin-bottom: 1.6rem;
+}
+
+.gd-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.9rem;
+  margin-bottom: 1.6rem;
+}
+
+.gd-meta-box {
+  background: var(--bg-ivory);
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  padding: 0.85rem 1rem;
+  font-size: 0.88rem;
+  color: var(--forest);
+}
+
+.gd-meta-label {
+  display: block;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  margin-bottom: 0.25rem;
+}
+
+.gd-highlights h3 {
+  font-size: 1.25rem;
+  color: var(--forest);
+  margin-bottom: 0.6rem;
+}
+
+.gd-highlights ul {
+  list-style: none;
+  margin-bottom: 1.8rem;
+}
+
+.gd-highlights li {
+  font-size: 0.88rem;
+  color: var(--text-dark);
+  margin-bottom: 0.45rem;
+}
+
+.gd-actions {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 860px) {
+  .gd-hero-card {
+    grid-template-columns: 1fr;
+  }
+  .gd-media {
+    min-height: 300px;
+  }
+  .gd-content {
+    padding: 1.8rem 1.4rem;
+  }
+  .gd-meta-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,139 @@
+.rdm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  background: rgba(12, 26, 22, 0.72);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 1.2rem;
+}
+
+.rdm-panel {
+  background: var(--bg-ivory);
+  width: 100%;
+  max-width: 960px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 26px;
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(197, 164, 109, 0.35);
+}
+
+.rdm-carousel {
+  position: relative;
+  height: 340px;
+  background: #0d1e19;
+  overflow: hidden;
+}
+
+.rdm-carousel img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rdm-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(19, 42, 36, 0.85);
+  color: #fff;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.rdm-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(19, 42, 36, 0.7);
+  color: #fff;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.rdm-arrow.prev { left: 16px; }
+.rdm-arrow.next { right: 16px; }
+
+.rdm-dots {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.45rem;
+}
+
+.rdm-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+  border: none;
+}
+
+.rdm-dot.active {
+  background: var(--gold);
+  width: 26px;
+  border-radius: 999px;
+}
+
+.rdm-content {
+  padding: 1.8rem 2rem 2.2rem;
+}
+
+.rdm-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.2rem;
+}
+
+.meal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.9rem;
+  margin: 1.2rem 0 1.6rem;
+}
+
+.meal-card {
+  background: #fff;
+  border: 2px solid var(--border-soft);
+  border-radius: 16px;
+  padding: 1rem 1.1rem;
+  cursor: pointer;
+  transition: all 0.22s ease;
+}
+
+.meal-card:hover {
+  border-color: var(--gold);
+}
+
+.meal-card.selected {
+  border-color: var(--forest);
+  background: #f2f7f5;
+  box-shadow: 0 8px 20px rgba(19, 42, 36, 0.08);
+}
+
+.meal-card ul {
+  list-style: none;
+  margin-top: 0.6rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.meal-card li {
+  margin-bottom: 0.25rem;
+}
