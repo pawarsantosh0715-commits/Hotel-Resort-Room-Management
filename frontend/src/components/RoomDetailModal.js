@@ -5,6 +5,9 @@ import './RoomDetailModal.css';
 export default function RoomDetailModal({ room, onClose, onBookWithPlan }) {
   const [imgIdx, setImgIdx] = useState(0);
   const [selectedPlan, setSelectedPlan] = useState('CP');
+  const [showNotifyForm, setShowNotifyForm] = useState(false);
+  const [notifyEmail, setNotifyEmail] = useState('');
+  const [isNotified, setIsNotified] = useState(false);
 
   const images = room?.images || [];
   const totalImages = images.length;
@@ -20,13 +23,35 @@ export default function RoomDetailModal({ room, onClose, onBookWithPlan }) {
     return () => clearInterval(timer);
   }, [totalImages, imgIdx]);
 
+  // Check if the user already set a notification for this room
+  useEffect(() => {
+    if (!room) return;
+    const saved = JSON.parse(localStorage.getItem('ag_room_notifications') || '{}');
+    setIsNotified(Boolean(saved[room.id]));
+    setShowNotifyForm(false);
+    setNotifyEmail(saved[room.id] || '');
+  }, [room]);
+
   if (!room) return null;
 
+  const isAvailable = room.status === 'Available';
   const nextImg = () => setImgIdx((prev) => (prev + 1) % images.length);
   const prevImg = () => setImgIdx((prev) => (prev - 1 + images.length) % images.length);
 
   const activePlan = MEAL_PLANS.find((p) => p.code === selectedPlan) || MEAL_PLANS[0];
   const nightlyTotal = room.tariff + activePlan.addonPerNight;
+
+  const handleNotifySubmit = (e) => {
+    e.preventDefault();
+    if (!notifyEmail.trim()) return;
+
+    const saved = JSON.parse(localStorage.getItem('ag_room_notifications') || '{}');
+    saved[room.id] = notifyEmail.trim();
+    localStorage.setItem('ag_room_notifications', JSON.stringify(saved));
+
+    setIsNotified(true);
+    setShowNotifyForm(false);
+  };
 
   return (
     <div className="rdm-backdrop" onClick={onClose}>
@@ -132,6 +157,7 @@ export default function RoomDetailModal({ room, onClose, onBookWithPlan }) {
             ))}
           </div>
 
+          {/* Footer: Price + Booking / Notify Me */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--border-soft)' }}>
             <div>
               <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
@@ -142,15 +168,43 @@ export default function RoomDetailModal({ room, onClose, onBookWithPlan }) {
               </div>
             </div>
 
-            <button
-              className="btn-primary"
-              disabled={room.status !== 'Available'}
-              style={room.status !== 'Available' ? { opacity: 0.45, cursor: 'not-allowed' } : {}}
-              onClick={() => onBookWithPlan(room, selectedPlan)}
-            >
-              Proceed to Booking →
-            </button>
+            {isAvailable ? (
+              <button
+                className="btn-primary"
+                onClick={() => onBookWithPlan(room, selectedPlan)}
+              >
+                Proceed to Booking →
+              </button>
+            ) : isNotified ? (
+              <div className="rdm-notified-badge">
+                ✓ Notification set for {notifyEmail}
+              </div>
+            ) : (
+              <button
+                className="btn-notify"
+                onClick={() => setShowNotifyForm((prev) => !prev)}
+              >
+                Notify Me When Available
+              </button>
+            )}
           </div>
+
+          {/* Inline Email Form when "Notify Me" is clicked */}
+          {!isAvailable && showNotifyForm && !isNotified && (
+            <form className="rdm-notify-form" onSubmit={handleNotifySubmit}>
+              <input
+                type="email"
+                required
+                placeholder="Enter your email for availability alert..."
+                value={notifyEmail}
+                onChange={(e) => setNotifyEmail(e.target.value)}
+                className="rdm-notify-input"
+              />
+              <button type="submit" className="btn-primary">
+                Confirm Alert
+              </button>
+            </form>
+          )}
         </div>
       </div>
     </div>
