@@ -12,6 +12,7 @@ const AMENITY_ICONS = {
 export default function RoomsPage({ rooms, initialFilter, onViewDetails, onSelectRoom }) {
   const [category, setCategory] = useState(initialFilter?.type || 'All');
   const [onlyAvailable, setOnlyAvailable] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(6);
 
   const categories = ['All', 'Villa', 'Suite', 'Deluxe'];
 
@@ -20,6 +21,8 @@ export default function RoomsPage({ rooms, initialFilter, onViewDetails, onSelec
     const matchAvail = !onlyAvailable || room.status === 'Available';
     return matchType && matchAvail;
   });
+
+  const displayedRooms = filteredRooms.slice(0, visibleCount);
 
   return (
     <section className="ag-container">
@@ -34,7 +37,10 @@ export default function RoomsPage({ rooms, initialFilter, onViewDetails, onSelec
             <button
               key={cat}
               className={`filter-pill ${category === cat ? 'active' : ''}`}
-              onClick={() => setCategory(cat)}
+              onClick={() => {
+                setCategory(cat);
+                setVisibleCount(6);
+              }}
             >
               {cat}
             </button>
@@ -52,7 +58,7 @@ export default function RoomsPage({ rooms, initialFilter, onViewDetails, onSelec
       </div>
 
       <div className="rooms-grid">
-        {filteredRooms.map((room) => (
+        {displayedRooms.map((room) => (
           <article className="room-card" key={room.id}>
             <div className="room-card-media">
               <img src={room.images[0]} alt={room.name} />
@@ -108,6 +114,28 @@ export default function RoomsPage({ rooms, initialFilter, onViewDetails, onSelec
           </article>
         ))}
       </div>
+
+      {filteredRooms.length > 6 && (
+        <div className="view-more-wrapper">
+          {visibleCount < filteredRooms.length ? (
+            <button
+              type="button"
+              className="view-more-btn"
+              onClick={() => setVisibleCount(filteredRooms.length)}
+            >
+              View More ({filteredRooms.length - visibleCount} More)
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="view-more-btn secondary"
+              onClick={() => setVisibleCount(6)}
+            >
+              Show Less
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

@@ -165,3 +165,38 @@
   display: flex;
   gap: 0.45rem;
 }
+.view-more-wrapper {
+  display: flex;
+  justify-content: center;
+  margin: 42px 0 20px;
+}
+
+.view-more-btn {
+  padding: 13px 32px;
+  border-radius: 999px;
+  border: 1.5px solid #16302b;
+  background: #16302b;
+  color: #f7f3e9;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.view-more-btn:hover {
+  background: #c8b07b;
+  border-color: #c8b07b;
+  color: #16302b;
+  transform: translateY(-2px);
+}
+
+.view-more-btn.secondary {
+  background: transparent;
+  color: #16302b;
+}
+
+.view-more-btn.secondary:hover {
+  background: #16302b;
+  color: #f7f3e9;
+}
