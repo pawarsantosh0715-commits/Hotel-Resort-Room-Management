@@ -2,28 +2,28 @@
   position: sticky;
   top: 0;
   z-index: 200;
-  padding: 0.75rem 4%;
-  background: linear-gradient(to bottom, rgba(248, 245, 240, 0.92), transparent);
+  padding: 0;
+  background: rgba(19, 42, 36, 0.94);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(197, 164, 109, 0.2);
 }
 
 .ag-navbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.85rem 1.75rem;
-  border-radius: 999px;
-  background: rgba(19, 42, 36, 0.92);
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba(197, 164, 109, 0.35);
-  box-shadow: 0 14px 36px rgba(19, 42, 36, 0.2);
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0.6rem 4%;
+  background: transparent;
 }
 
 .ag-logo {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.55rem;
   font-family: 'Cormorant Garamond', serif;
-  font-size: 1.5rem;
+  font-size: 1.35rem;
   font-weight: 700;
   color: var(--gold);
   cursor: pointer;
@@ -31,55 +31,79 @@
 }
 
 .ag-logo-emblem {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  border: 1px solid var(--gold);
+  border: 1px solid rgba(197, 164, 109, 0.6);
   display: grid;
   place-items: center;
-  font-size: 0.95rem;
-  background: rgba(197, 164, 109, 0.12);
+  font-size: 0.85rem;
 }
 
 .ag-nav-links {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 1.25rem;
   flex-wrap: wrap;
 }
 
 .ag-nav-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
   background: transparent;
-  border: 1px solid transparent;
-  color: rgba(255, 255, 255, 0.84);
-  padding: 0.45rem 1rem;
-  border-radius: 999px;
+  border: none;
+  border-radius: 0;
+  color: rgba(255, 255, 255, 0.78);
+  padding: 0.45rem 0.15rem;
   font-size: 0.84rem;
   font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition: color 0.2s ease;
+}
+
+.ag-nav-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background: var(--gold);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.2s ease;
 }
 
 .ag-nav-btn:hover {
+  background: transparent;
   color: #fff;
-  border-color: rgba(197, 164, 109, 0.45);
 }
 
 .ag-nav-btn.active {
-  background: var(--gold);
-  color: var(--forest);
+  background: transparent;
+  color: var(--gold);
   font-weight: 600;
-  box-shadow: 0 4px 14px rgba(197, 164, 109, 0.35);
+}
+
+.ag-nav-btn.active::after {
+  transform: scaleX(1);
 }
 
 @media (max-width: 780px) {
   .ag-navbar {
-    border-radius: 20px;
     flex-direction: column;
-    gap: 0.75rem;
-    padding: 0.9rem 1rem;
+    gap: 0.55rem;
+    padding: 0.65rem 4%;
   }
   .ag-nav-links {
     justify-content: center;
+    gap: 0.85rem;
+  }
+  .ag-nav-btn {
+    font-size: 0.8rem;
   }
 }

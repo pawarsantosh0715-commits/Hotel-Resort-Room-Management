@@ -15,7 +15,7 @@ export default function Navbar({ activePage, onNavigate, currentUser, onLogout }
   return (
     <header className="ag-navbar-wrap no-print">
       <nav className="ag-navbar">
-        <BrandLogo size={36} onClick={() => onNavigate('home')} />
+        <BrandLogo size={30} onClick={() => onNavigate('home')} />
 
         <div className="ag-nav-links">
           {NAV_ITEMS.map((item) => (
