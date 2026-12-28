@@ -4,7 +4,7 @@ Implementation of **Project 2 — Day 11: Hotel Relational DB Schema** in PHP (P
 
 ## Relational Database Schema
 
-Core tables in [`database/schema_sqlite.sql`](database/schema_sqlite.sql) and [`database/schema_mysql.sql`](database/schema_mysql.sql):
+Core tables in [`backend/database/schema_sqlite.sql`](backend/database/schema_sqlite.sql) and [`backend/database/schema_mysql.sql`](backend/database/schema_mysql.sql):
 
 ```mermaid
 erDiagram
@@ -65,12 +65,13 @@ erDiagram
 
 ## Project Structure
 
-- `database/schema_sqlite.sql` — SQLite DDL with foreign keys, check constraints, and indexes
-- `database/schema_mysql.sql` — MySQL 8+ DDL (`InnoDB`, `utf8mb4`)
-- `database/seed.sql` — Initial sample resort data
-- `src/Database.php` — PDO connection manager (auto-initializes `storage/hotel.sqlite` on first run)
-- `src/Models/` — `RoomType`, `Room`, `Guest`, `Reservation`, `RoomBill`
-- `public/index.php` & `public/style.css` — PHP web dashboard for managing all 5 entities
+- `backend/database/schema_sqlite.sql` — SQLite DDL with foreign keys, check constraints, and indexes
+- `backend/database/schema_mysql.sql` — MySQL 8+ DDL (`InnoDB`, `utf8mb4`)
+- `backend/database/seed.sql` — Initial sample resort data
+- `backend/src/Database.php` — PDO connection manager (auto-initializes `backend/storage/hotel.sqlite` on first run)
+- `backend/src/Models/` — `RoomType`, `Room`, `Guest`, `Reservation`, `RoomBill`
+- `backend/public/index.php` & `backend/public/style.css` — PHP web dashboard for managing all 5 entities
+- `src/` & `public/` — React frontend application (`npm start` / `npm run build` from root)
 
 ## Running Locally
 
@@ -78,16 +79,16 @@ erDiagram
 Requires PHP 8.1+ with `pdo_sqlite`:
 
 ```bash
-php -S localhost:8000 -t public
+php -S localhost:8000 -t backend/public
 ```
 
-Then open `http://localhost:8000`. On the first request, `storage/hotel.sqlite` is automatically created and seeded.
+Then open `http://localhost:8000`. On the first request, `backend/storage/hotel.sqlite` is automatically created and seeded.
 
 ### Option 2: MySQL
 1. Import the schema and seed data:
    ```bash
-   mysql -u root -p < database/schema_mysql.sql
-   mysql -u root -p hotel_resort_db < database/seed.sql
+   mysql -u root -p < backend/database/schema_mysql.sql
+   mysql -u root -p hotel_resort_db < backend/database/seed.sql
    ```
 2. Set environment variables and start PHP:
    ```bash
@@ -96,5 +97,5 @@ Then open `http://localhost:8000`. On the first request, `storage/hotel.sqlite` 
    set DB_NAME=hotel_resort_db
    set DB_USER=root
    set DB_PASS=your_password
-   php -S localhost:8000 -t public
+   php -S localhost:8000 -t backend/public
    ```
