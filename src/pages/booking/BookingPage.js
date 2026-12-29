@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { MEAL_PLANS } from '../../data/mockdata';
+import { addDaysIso, getTodayIso } from '../../utils/dates';
 import './BookingPage.css';
 
 const EXTRAS_OPTIONS = [
@@ -8,12 +9,25 @@ const EXTRAS_OPTIONS = [
   { id: 'dinner', label: 'Beachfront Candlelight', price: 2500 },
 ];
 
-export default function BookingPage({ rooms, preselectedRoom, preselectedPlan, onConfirmBooking }) {
+export default function BookingPage({
+  rooms,
+  preselectedRoom,
+  preselectedPlan,
+  preselectedCheckIn,
+  preselectedCheckOut,
+  preselectedGuests,
+  onConfirmBooking,
+  onGoToFolio,
+}) {
   const availableRooms = rooms.filter((r) => r.status === 'Available');
   const defaultRoomId = preselectedRoom?.id || availableRooms[0]?.id || rooms[0]?.id;
 
-  const today = new Date().toISOString().slice(0, 10);
-  const twoDaysLater = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+  const today = getTodayIso();
+  const initialCheckIn = preselectedCheckIn && preselectedCheckIn >= today ? preselectedCheckIn : today;
+  const initialCheckOut =
+    preselectedCheckOut && preselectedCheckOut > initialCheckIn
+      ? preselectedCheckOut
+      : addDaysIso(initialCheckIn, 2);
 
   const [form, setForm] = useState({
     roomId: defaultRoomId || '',
@@ -21,14 +35,18 @@ export default function BookingPage({ rooms, preselectedRoom, preselectedPlan, o
     guestName: '',
     email: '',
     phone: '',
-    guests: 2,
-    checkIn: today,
-    checkOut: twoDaysLater,
+    guests: preselectedGuests || 2,
+    checkIn: initialCheckIn,
+    checkOut: initialCheckOut,
     idProof: 'Aadhaar / Passport',
     requests: '',
   });
+  const minCheckOut = addDaysIso(form.checkIn, 1);
 
   const [selectedExtras, setSelectedExtras] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState('');
+  const [confirmedSlip, setConfirmedSlip] = useState(null);
 
   const selectedRoom = rooms.find((r) => r.id === form.roomId) || rooms[0];
   const selectedMeal = MEAL_PLANS.find((m) => m.code === form.mealPlan) || MEAL_PLANS[0];
@@ -63,8 +81,10 @@ export default function BookingPage({ rooms, preselectedRoom, preselectedPlan, o
     );
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setBookingError('');
+    setSubmitting(true);
     const reservation = {
       id: `RES-${Math.floor(1000 + Math.random() * 9000)}`,
       guestName: form.guestName,
@@ -85,8 +105,83 @@ export default function BookingPage({ rooms, preselectedRoom, preselectedPlan, o
       requests: form.requests,
       status: 'Confirmed',
     };
-    onConfirmBooking(reservation);
+    try {
+      const apiResult = await onConfirmBooking(reservation);
+      setConfirmedSlip({
+        ...reservation,
+        bookingReference: apiResult?.booking_reference || reservation.id,
+        billNumber: apiResult?.room_bill?.bill_number || '',
+        totalAmount: apiResult?.room_bill?.total_amount ?? grandTotal,
+        gstAmount,
+      });
+    } catch (err) {
+      setBookingError(err.message || 'Reservation could not be completed.');
+    } finally {
+      setSubmitting(false);
+    }
   };
+
+  if (confirmedSlip) {
+    return (
+      <section className="ag-container">
+        <div className="ag-section-title">
+          <span className="ag-eyebrow">Booking Confirmed</span>
+          <h2>Instant Reservation Confirmation Slip</h2>
+        </div>
+
+        <div className="booking-form-card" style={{ maxWidth: '720px', margin: '0 auto' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(20, 40, 32, 0.12)', paddingBottom: '1rem', marginBottom: '1.25rem' }}>
+            <div>
+              <div style={{ fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--gold)', fontWeight: 700 }}>
+                Booking Reference
+              </div>
+              <div style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '1.75rem', fontWeight: 700, color: 'var(--forest)' }}>
+                {confirmedSlip.bookingReference}
+              </div>
+            </div>
+            <span className="ag-status-badge status-available">● Confirmed</span>
+          </div>
+
+          <div className="form-grid-2" style={{ gap: '0.9rem', marginBottom: '1.25rem' }}>
+            <div><strong>Guest Name:</strong> {confirmedSlip.guestName}</div>
+            <div><strong>Email:</strong> {confirmedSlip.email}</div>
+            <div><strong>Phone:</strong> {confirmedSlip.phone}</div>
+            <div><strong>ID Proof:</strong> {confirmedSlip.idProof}</div>
+            <div><strong>Room:</strong> #{confirmedSlip.roomNumber} — {confirmedSlip.roomName}</div>
+            <div><strong>Meal Plan:</strong> {confirmedSlip.mealPlan}</div>
+            <div><strong>Check-In:</strong> {confirmedSlip.checkIn}</div>
+            <div><strong>Check-Out:</strong> {confirmedSlip.checkOut} ({confirmedSlip.nights} Night{confirmedSlip.nights > 1 ? 's' : ''})</div>
+          </div>
+
+          <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '10px', marginBottom: '1.5rem' }}>
+            <div className="summary-row" style={{ marginBottom: '0.4rem' }}>
+              <span>Estimated Total (incl. GST)</span>
+              <strong>₹{Number(confirmedSlip.totalAmount).toLocaleString('en-IN')}</strong>
+            </div>
+            {confirmedSlip.billNumber && (
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                Folio Bill #: {confirmedSlip.billNumber}
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
+            {onGoToFolio && (
+              <button type="button" className="btn-primary" onClick={onGoToFolio}>
+                Open Guest Folio &amp; GST Bill
+              </button>
+            )}
+            <button type="button" className="btn-outline" onClick={() => window.print()}>
+              Print Confirmation Slip
+            </button>
+            <button type="button" className="btn-outline" onClick={() => setConfirmedSlip(null)}>
+              Make Another Booking
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="ag-container">
@@ -132,8 +227,13 @@ export default function BookingPage({ rooms, preselectedRoom, preselectedPlan, o
               <label>Check-In Date</label>
               <input
                 type="date"
+                min={today}
                 value={form.checkIn}
-                onChange={(e) => setForm({ ...form, checkIn: e.target.value })}
+                onChange={(e) => {
+                  const nextIn = e.target.value;
+                  const nextOut = form.checkOut <= nextIn ? addDaysIso(nextIn, 1) : form.checkOut;
+                  setForm({ ...form, checkIn: nextIn, checkOut: nextOut });
+                }}
                 required
               />
             </div>
@@ -141,6 +241,7 @@ export default function BookingPage({ rooms, preselectedRoom, preselectedPlan, o
               <label>Check-Out Date</label>
               <input
                 type="date"
+                min={minCheckOut}
                 value={form.checkOut}
                 onChange={(e) => setForm({ ...form, checkOut: e.target.value })}
                 required
@@ -229,8 +330,19 @@ export default function BookingPage({ rooms, preselectedRoom, preselectedPlan, o
             />
           </div>
 
-          <button type="submit" className="btn-primary" style={{ width: '100%', marginTop: '1.5rem', padding: '0.95rem' }}>
-            Confirm Reservation &amp; Generate Folio
+          {bookingError && (
+            <div style={{ marginTop: '1rem', padding: '0.75rem 1rem', borderRadius: '8px', background: '#fee2e2', color: '#991b1b', fontWeight: 600 }}>
+              {bookingError}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className="btn-primary"
+            disabled={submitting}
+            style={{ width: '100%', marginTop: '1.5rem', padding: '0.95rem' }}
+          >
+            {submitting ? 'Confirming Reservation...' : 'Confirm Reservation & Generate Slip'}
           </button>
         </form>
 

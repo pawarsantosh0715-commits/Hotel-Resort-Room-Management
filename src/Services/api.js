@@ -278,6 +278,39 @@ export async function deleteFolioCharge(chargeId) {
   return data;
 }
 
+export async function fetchAvailableRooms({ checkIn, checkOut, guests = 1 }) {
+  const params = new URLSearchParams({
+    check_in: checkIn,
+    check_out: checkOut,
+    guests: String(Math.max(1, Number(guests) || 1)),
+  });
+  const res = await fetch(`${API_BASE}/rooms.php?${params.toString()}`, {
+    headers: { Accept: 'application/json' },
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || `Availability API failed (${res.status})`);
+  }
+  return Array.isArray(data.rooms) ? data.rooms.map(mapBackendRoom) : [];
+}
+
+export async function transitionReservationStatus({ bookingReference, action, markRoomAvailable = false }) {
+  const res = await fetch(`${API_BASE}/reception.php`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      booking_reference: bookingReference,
+      action,
+      mark_room_available: markRoomAvailable,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || `Reception action failed (${res.status})`);
+  }
+  return data;
+}
+
 export async function toggleHousekeepingStatus(backendRoomId, status = null) {
   const res = await fetch(`${API_BASE}/housekeeping.php`, {
     method: 'POST',

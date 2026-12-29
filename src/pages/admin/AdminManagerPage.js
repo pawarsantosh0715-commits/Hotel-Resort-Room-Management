@@ -19,18 +19,6 @@ export default function AdminManagerPage({ rooms, reservations, onSaveRoom, onDe
   const [editingRoom, setEditingRoom] = useState(null);
   const [form, setForm] = useState(EMPTY_ROOM);
 
-  // KPI Metrics (Task 18)
-  const totalRooms = rooms.length;
-  const occupiedRooms = rooms.filter((r) => r.status === 'Occupied').length;
-  const occupancyPct = totalRooms ? Math.round((occupiedRooms / totalRooms) * 100) : 0;
-
-  const monthlyRevenue = reservations.reduce((sum, r) => {
-    const sub = (r.roomRate + r.mealRate) * r.nights + r.extras;
-    return sum + sub;
-  }, 0);
-
-  const revPar = totalRooms ? Math.round(monthlyRevenue / (totalRooms * 30)) : 0;
-
   const openAddModal = () => {
     setEditingRoom(null);
     setForm(EMPTY_ROOM);
@@ -58,16 +46,16 @@ export default function AdminManagerPage({ rooms, reservations, onSaveRoom, onDe
     const saved = editingRoom
       ? { ...editingRoom, ...form, floor: Number(form.floor), maxOccupancy: Number(form.maxOccupancy), tariff: Number(form.tariff) }
       : {
-          ...form,
-          id: `RM-${Date.now().toString().slice(-4)}`,
-          floor: Number(form.floor),
-          maxOccupancy: Number(form.maxOccupancy),
-          tariff: Number(form.tariff),
-          guestName: '',
-          amenities: ['Wi-Fi', 'AC', 'Breakfast'],
-          images: ['https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1000&q=80'],
-          description: 'Curated resort accommodation with modern coastal elegance.',
-        };
+        ...form,
+        id: `RM-${Date.now().toString().slice(-4)}`,
+        floor: Number(form.floor),
+        maxOccupancy: Number(form.maxOccupancy),
+        tariff: Number(form.tariff),
+        guestName: '',
+        amenities: ['Wi-Fi', 'AC', 'Breakfast'],
+        images: ['https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1000&q=80'],
+        description: 'Curated resort accommodation with modern coastal elegance.',
+      };
     onSaveRoom(saved, Boolean(editingRoom));
     setModalOpen(false);
   };
@@ -86,31 +74,7 @@ export default function AdminManagerPage({ rooms, reservations, onSaveRoom, onDe
     <section className="ag-container">
       <div className="ag-section-title">
         <span className="ag-eyebrow">Management Hub</span>
-        <h2>KPI Dashboard &amp; Room Master</h2>
-      </div>
-
-      {/* Manager KPI Cards (Task 18) */}
-      <div className="kpi-grid">
-        <div className="kpi-card">
-          <div className="kpi-label">Occupancy Rate</div>
-          <div className="kpi-value">{occupancyPct}%</div>
-          <div className="kpi-sub">{occupiedRooms} of {totalRooms} rooms occupied</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label">Monthly Revenue</div>
-          <div className="kpi-value">₹{monthlyRevenue.toLocaleString('en-IN')}</div>
-          <div className="kpi-sub">Gross bookings (pre-GST)</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label">RevPAR</div>
-          <div className="kpi-value">₹{revPar.toLocaleString('en-IN')}</div>
-          <div className="kpi-sub">Revenue per available room</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label">Active Reservations</div>
-          <div className="kpi-value">{reservations.length}</div>
-          <div className="kpi-sub">Total folio records</div>
-        </div>
+        <h2>Room Master &amp; Reservations</h2>
       </div>
 
       {/* Room Master Table (Task 17) */}

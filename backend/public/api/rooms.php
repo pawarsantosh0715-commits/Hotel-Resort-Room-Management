@@ -66,6 +66,25 @@ try {
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
     if ($method === 'GET') {
+        $checkIn = isset($_GET['check_in']) ? trim((string) $_GET['check_in']) : '';
+        $checkOut = isset($_GET['check_out']) ? trim((string) $_GET['check_out']) : '';
+        if ($checkIn !== '' && $checkOut !== '') {
+            $guests = max(1, (int) ($_GET['guests'] ?? 1));
+            $roomTypeId = isset($_GET['room_type_id']) && (int) $_GET['room_type_id'] > 0
+                ? (int) $_GET['room_type_id']
+                : null;
+            $available = $roomModel->findAvailable($checkIn, $checkOut, $roomTypeId, $guests);
+            roomsJson(200, [
+                'summary' => $roomModel->getStatusSummary(),
+                'rooms' => $available,
+                'availability_filter' => [
+                    'check_in' => $checkIn,
+                    'check_out' => $checkOut,
+                    'guests' => $guests,
+                ],
+            ]);
+        }
+
         $statusFilter = isset($_GET['status']) ? strtolower(trim((string) $_GET['status'])) : null;
         roomsJson(200, [
             'summary' => $roomModel->getStatusSummary(),

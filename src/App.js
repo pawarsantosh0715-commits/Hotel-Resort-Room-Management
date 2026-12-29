@@ -2,11 +2,13 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   createBackendReservation,
   deleteBackendRoom,
+  fetchAvailableRooms,
   fetchReceptionData,
   fetchReservationsData,
   mapBackendReservation,
   mapBackendRoom,
   saveBackendRoom,
+  transitionReservationStatus,
   updateBackendRoomStatus,
 } from './services/api';
 import Navbar from './components/Navbar';
@@ -57,9 +59,22 @@ export default function App() {
     }
   });
 
-  const [roomFilter, setRoomFilter] = useState({ type: 'All' });
+  const [roomFilter, setRoomFilter] = useState({
+    type: 'All',
+    checkIn: '',
+    checkOut: '',
+    guests: 1,
+  });
+  const [availabilityRooms, setAvailabilityRooms] = useState(null);
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [detailRoom, setDetailRoom] = useState(null);
-  const [bookingContext, setBookingContext] = useState({ room: null, plan: 'CP' });
+  const [bookingContext, setBookingContext] = useState({
+    room: null,
+    plan: 'CP',
+    checkIn: '',
+    checkOut: '',
+    guests: 2,
+  });
 
   const navigateTo = (page) => {
     const nextPage = VALID_PAGES.has(page) ? page : 'home';
@@ -108,9 +123,38 @@ export default function App() {
     return () => clearInterval(timer);
   }, [refreshLiveData]);
 
-  const handleSearchRooms = (search) => {
-    setRoomFilter({ type: search.type });
+  const handleSearchRooms = async (search) => {
+    setRoomFilter({
+      type: search.type || 'All',
+      checkIn: search.checkIn || '',
+      checkOut: search.checkOut || '',
+      guests: Number(search.guests || 1),
+    });
     navigateTo('rooms');
+
+    if (search.checkIn && search.checkOut) {
+      setAvailabilityLoading(true);
+      try {
+        const available = await fetchAvailableRooms({
+          checkIn: search.checkIn,
+          checkOut: search.checkOut,
+          guests: search.guests,
+        });
+        setAvailabilityRooms(available);
+      } catch (err) {
+        setAvailabilityRooms(null);
+        setSyncError(err.message || 'Availability check failed.');
+      } finally {
+        setAvailabilityLoading(false);
+      }
+    } else {
+      setAvailabilityRooms(null);
+    }
+  };
+
+  const handleClearAvailability = () => {
+    setAvailabilityRooms(null);
+    setRoomFilter({ type: 'All', checkIn: '', checkOut: '', guests: 1 });
   };
 
   const handleAuthSuccess = (user) => {
@@ -135,14 +179,25 @@ export default function App() {
 
   const handleSelectRoom = (room, plan = 'CP') => {
     setDetailRoom(null);
-    setBookingContext({ room, plan });
+    setBookingContext({
+      room,
+      plan,
+      checkIn: roomFilter.checkIn || '',
+      checkOut: roomFilter.checkOut || '',
+      guests: roomFilter.guests || 2,
+    });
     navigateTo('booking');
   };
 
   const handleConfirmBooking = async (newReservation) => {
-    await createBackendReservation(newReservation);
+    const created = await createBackendReservation(newReservation);
     await refreshLiveData();
-    navigateTo('folio');
+    return created;
+  };
+
+  const handleTransitionReservation = async (bookingReference, action, markRoomAvailable = false) => {
+    await transitionReservationStatus({ bookingReference, action, markRoomAvailable });
+    await refreshLiveData();
   };
 
   const handleUpdateRoomStatus = async (roomId, status) => {
@@ -215,8 +270,10 @@ export default function App() {
 
         {activePage === 'rooms' && (
           <RoomsPage
-            rooms={rooms}
+            rooms={availabilityRooms ?? rooms}
             initialFilter={roomFilter}
+            availabilityLoading={availabilityLoading}
+            onClearAvailability={handleClearAvailability}
             onViewDetails={(room) => setDetailRoom(room)}
             onSelectRoom={handleSelectRoom}
           />
@@ -227,12 +284,21 @@ export default function App() {
             rooms={rooms}
             preselectedRoom={bookingContext.room}
             preselectedPlan={bookingContext.plan}
+            preselectedCheckIn={bookingContext.checkIn}
+            preselectedCheckOut={bookingContext.checkOut}
+            preselectedGuests={bookingContext.guests}
             onConfirmBooking={handleConfirmBooking}
+            onGoToFolio={() => navigateTo('folio')}
           />
         )}
 
         {activePage === 'frontdesk' && (
-          <FrontDeskPage rooms={rooms} onUpdateRoomStatus={handleUpdateRoomStatus} />
+          <FrontDeskPage
+            rooms={rooms}
+            reservations={reservations}
+            onUpdateRoomStatus={handleUpdateRoomStatus}
+            onTransitionReservation={handleTransitionReservation}
+          />
         )}
 
         {activePage === 'folio' && <GuestFolioPage reservations={reservations} />}

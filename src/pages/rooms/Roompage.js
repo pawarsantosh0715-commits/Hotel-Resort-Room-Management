@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import './Roompage.css';
 
 const AMENITY_ICONS = {
@@ -9,17 +9,31 @@ const AMENITY_ICONS = {
   Breakfast: '◈',
 };
 
-export default function RoomsPage({ rooms, initialFilter, onViewDetails, onSelectRoom }) {
+export default function RoomsPage({
+  rooms,
+  initialFilter,
+  availabilityLoading = false,
+  onClearAvailability,
+  onViewDetails,
+  onSelectRoom,
+}) {
   const [category, setCategory] = useState(initialFilter?.type || 'All');
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [visibleCount, setVisibleCount] = useState(6);
 
+  useEffect(() => {
+    setCategory(initialFilter?.type || 'All');
+    setVisibleCount(6);
+  }, [initialFilter?.type, initialFilter?.checkIn, initialFilter?.checkOut]);
+
   const categories = ['All', 'Villa', 'Suite', 'Deluxe'];
+  const hasDateSearch = Boolean(initialFilter?.checkIn && initialFilter?.checkOut);
 
   const filteredRooms = rooms.filter((room) => {
     const matchType = category === 'All' || room.type === category;
     const matchAvail = !onlyAvailable || room.status === 'Available';
-    return matchType && matchAvail;
+    const matchGuests = !hasDateSearch || room.maxOccupancy >= (Number(initialFilter?.guests) || 1);
+    return matchType && matchAvail && matchGuests;
   });
 
   const displayedRooms = filteredRooms.slice(0, visibleCount);
@@ -30,6 +44,36 @@ export default function RoomsPage({ rooms, initialFilter, onViewDetails, onSelec
         <span className="ag-eyebrow">Accommodations</span>
         <h2>Suites, Villas &amp; Residences</h2>
       </div>
+
+      {hasDateSearch && (
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.75rem',
+            padding: '0.85rem 1.15rem',
+            marginBottom: '1.25rem',
+            borderRadius: '10px',
+            background: '#f0fdf4',
+            border: '1px solid #bbf7d0',
+            color: '#166534',
+            fontSize: '0.9rem',
+          }}
+        >
+          <span>
+            {availabilityLoading
+              ? 'Checking live availability...'
+              : `Showing ${filteredRooms.length} unbooked room(s) for ${initialFilter.checkIn} → ${initialFilter.checkOut} • ${initialFilter.guests || 1} Guest(s)`}
+          </span>
+          {onClearAvailability && (
+            <button type="button" className="btn-outline" onClick={onClearAvailability}>
+              Clear Date Filter
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="rooms-toolbar">
         <div className="filter-pills">

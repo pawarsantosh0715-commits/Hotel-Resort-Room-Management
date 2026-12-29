@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { addDaysIso, getTodayIso } from '../../utils/dates';
 import {
   AMENITIES_SHOWCASE,
   GALLERY_ITEMS,
@@ -7,12 +8,14 @@ import {
 import './Homepage.css';
 
 export default function HomePage({ onSearchRooms, onNavigate, onOpenGalleryItem }) {
+  const today = getTodayIso();
   const [search, setSearch] = useState({
-    checkIn: '2026-12-24',
-    checkOut: '2026-12-27',
+    checkIn: today,
+    checkOut: addDaysIso(today, 2),
     guests: 2,
     type: 'All',
   });
+  const minCheckOut = addDaysIso(search.checkIn, 1);
   const [activeSanctuaryId, setActiveSanctuaryId] = useState(
     SIGNATURE_SANCTUARIES[0].id
   );
@@ -102,8 +105,13 @@ export default function HomePage({ onSearchRooms, onNavigate, onOpenGalleryItem 
               <label>Check-In</label>
               <input
                 type="date"
+                min={today}
                 value={search.checkIn}
-                onChange={(e) => setSearch({ ...search, checkIn: e.target.value })}
+                onChange={(e) => {
+                  const nextIn = e.target.value;
+                  const nextOut = search.checkOut <= nextIn ? addDaysIso(nextIn, 1) : search.checkOut;
+                  setSearch({ ...search, checkIn: nextIn, checkOut: nextOut });
+                }}
                 required
               />
             </div>
@@ -112,6 +120,7 @@ export default function HomePage({ onSearchRooms, onNavigate, onOpenGalleryItem 
               <label>Check-Out</label>
               <input
                 type="date"
+                min={minCheckOut}
                 value={search.checkOut}
                 onChange={(e) => setSearch({ ...search, checkOut: e.target.value })}
                 required

@@ -167,6 +167,8 @@ final class Room
             SELECT r.*,
                    rt.name AS room_type_name,
                    rt.code AS room_type_code,
+                   rt.description AS room_type_description,
+                   rt.amenities,
                    rt.base_rate,
                    rt.max_occupancy
             FROM rooms r
