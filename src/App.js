@@ -10,7 +10,7 @@ import {
   saveBackendRoom,
   transitionReservationStatus,
   updateBackendRoomStatus,
-} from './services/api';
+} from './Services/api';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Preloader from './components/PreLoader';

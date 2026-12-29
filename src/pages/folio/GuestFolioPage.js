@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { addFolioCharge, deleteFolioCharge, fetchFolioInvoice } from '../../services/api';
+import { addFolioCharge, deleteFolioCharge, fetchFolioInvoice } from '../../Services/api';
 import './GuestFolioPage.css';
 
 const CHARGE_CATEGORIES = [
