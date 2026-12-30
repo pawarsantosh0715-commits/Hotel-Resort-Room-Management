@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { fetchAnalyticsData } from '../../Services/api';
+import { fetchAnalyticsData } from '../../services/api';
 import { addDaysIso, getTodayIso } from '../../utils/dates';
 import './AdminManagerPage.css';
 

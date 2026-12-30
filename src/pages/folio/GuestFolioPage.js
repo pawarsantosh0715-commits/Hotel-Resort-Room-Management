@@ -130,9 +130,9 @@ export default function GuestFolioPage({ reservations = [], user, onNavigate }) 
   const cgstPct = gstData ? gstData.cgst_rate_pct : Math.round(gstRate * 50);
   const sgstPct = gstData ? gstData.sgst_rate_pct : Math.round(gstRate * 50);
   const grandTotal = gstData ? gstData.grand_total : subtotal + cgst + sgst;
-  const paidAmount = Number(invoice?.paid_amount || 0);
+  const paidAmount = Number(gstData?.paid_amount ?? invoice?.paid_amount ?? 0);
   const balanceDue = Math.max(0, Math.round((grandTotal - paidAmount) * 100) / 100);
-  const paymentStatus = invoice?.payment_status || (balanceDue <= 0 ? 'paid' : 'unpaid');
+  const paymentStatus = gstData?.payment_status || invoice?.payment_status || (balanceDue <= 0 ? 'paid' : 'unpaid');
   const billId = invoice?.bill_id;
 
   const handlePayNow = async (e) => {
