@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { fetchAnalyticsData } from '../../Services/api';
+import { addDaysIso, getTodayIso } from '../../utils/dates';
 import './AdminManagerPage.css';
 
 const EMPTY_ROOM = {
@@ -25,6 +27,54 @@ export default function AdminManagerPage({
   const [editingRoom, setEditingRoom] = useState(null);
   const [form, setForm] = useState(EMPTY_ROOM);
   const [hkBusyId, setHkBusyId] = useState('');
+
+  // Day 18: Occupancy & Revenue Analytics state
+  const today = getTodayIso();
+  const [dateRange, setDateRange] = useState({
+    startDate: addDaysIso(today, -29),
+    endDate: today,
+  });
+  const [analytics, setAnalytics] = useState(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
+  const [analyticsError, setAnalyticsError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    setAnalyticsLoading(true);
+    setAnalyticsError('');
+    fetchAnalyticsData(dateRange)
+      .then((data) => {
+        if (active) setAnalytics(data);
+      })
+      .catch((err) => {
+        if (active) setAnalyticsError(err.message || 'Could not load analytics.');
+      })
+      .finally(() => {
+        if (active) setAnalyticsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [dateRange]);
+
+  const summary = analytics?.summary || {};
+  const dailySeries = analytics?.daily_occupancy_revpar || [];
+  const categoryRevenue = analytics?.category_revenue || [];
+
+  const totalRooms = summary.total_rooms ?? rooms.length;
+  const occupiedRooms = rooms.filter((r) => r.status === 'Occupied').length;
+  const occupancyPct =
+    summary.occupancy_percentage ??
+    (totalRooms ? Math.round((occupiedRooms / totalRooms) * 100) : 0);
+  const monthlyRevenue = summary.total_revenue ?? 0;
+  const revPar = summary.revpar ?? 0;
+  const adr = summary.adr ?? 0;
+
+  const maxDailyRevenue = Math.max(1, ...dailySeries.map((d) => Number(d.room_revenue || 0)));
+  const maxCategoryRevenue = Math.max(
+    1,
+    ...categoryRevenue.map((c) => Number(c.total_revenue || c.room_revenue || 0))
+  );
 
   const openAddModal = () => {
     setEditingRoom(null);
@@ -81,7 +131,141 @@ export default function AdminManagerPage({
     <section className="ag-container">
       <div className="ag-section-title">
         <span className="ag-eyebrow">Management Hub</span>
-        <h2>Room Master &amp; Reservations</h2>
+        <h2>Occupancy, Revenue &amp; Room Master</h2>
+      </div>
+
+      {/* Day 18: Occupancy & Revenue Analytics Dashboard */}
+      <div className="admin-panel" style={{ marginBottom: '1.5rem' }}>
+        <div className="admin-panel-header" style={{ flexWrap: 'wrap', gap: '0.75rem' }}>
+          <div>
+            <h3 style={{ margin: 0 }}>Occupancy &amp; Revenue Analytics</h3>
+            <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+              Period: {dateRange.startDate} → {dateRange.endDate}
+            </span>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+            <input
+              type="date"
+              value={dateRange.startDate}
+              max={dateRange.endDate}
+              onChange={(e) => setDateRange({ ...dateRange, startDate: e.target.value })}
+              style={{ padding: '0.4rem 0.6rem', borderRadius: '8px', border: '1px solid rgba(20,40,32,0.18)' }}
+            />
+            <span>to</span>
+            <input
+              type="date"
+              value={dateRange.endDate}
+              min={dateRange.startDate}
+              onChange={(e) => setDateRange({ ...dateRange, endDate: e.target.value })}
+              style={{ padding: '0.4rem 0.6rem', borderRadius: '8px', border: '1px solid rgba(20,40,32,0.18)' }}
+            />
+          </div>
+        </div>
+
+        {analyticsError && (
+          <div style={{ padding: '0.75rem 1rem', marginBottom: '1rem', borderRadius: '8px', background: '#fee2e2', color: '#991b1b', fontWeight: 600 }}>
+            {analyticsError}
+          </div>
+        )}
+
+        <div className="kpi-grid">
+          <div className="kpi-card">
+            <div className="kpi-label">Occupancy Rate</div>
+            <div className="kpi-value">{occupancyPct}%</div>
+            <div className="kpi-sub">
+              {summary.occupied_room_nights ?? occupiedRooms} / {summary.available_room_nights ?? totalRooms} room-nights
+            </div>
+          </div>
+          <div className="kpi-card">
+            <div className="kpi-label">Period Revenue</div>
+            <div className="kpi-value">₹{Number(monthlyRevenue).toLocaleString('en-IN')}</div>
+            <div className="kpi-sub">
+              Room ₹{Number(summary.total_room_revenue ?? 0).toLocaleString('en-IN')} • Extras ₹{Number(summary.total_extras_revenue ?? 0).toLocaleString('en-IN')}
+            </div>
+          </div>
+          <div className="kpi-card">
+            <div className="kpi-label">RevPAR</div>
+            <div className="kpi-value">₹{Number(revPar).toLocaleString('en-IN')}</div>
+            <div className="kpi-sub">Revenue per available room</div>
+          </div>
+          <div className="kpi-card">
+            <div className="kpi-label">ADR</div>
+            <div className="kpi-value">₹{Number(adr).toLocaleString('en-IN')}</div>
+            <div className="kpi-sub">Average daily rate</div>
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem', marginTop: '1.25rem' }}>
+          {/* Daily Revenue & Occupancy Chart */}
+          <div style={{ background: '#f8fafc', borderRadius: '12px', padding: '1rem', border: '1px solid rgba(20,40,32,0.08)' }}>
+            <div style={{ fontWeight: 700, color: 'var(--forest)', marginBottom: '0.75rem', fontSize: '0.95rem' }}>
+              Daily Revenue &amp; Occupancy Trend {analyticsLoading ? '(Loading...)' : ''}
+            </div>
+            {dailySeries.length === 0 ? (
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>No daily data for this range.</p>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: '4px', height: '160px', paddingTop: '1rem', overflowX: 'auto' }}>
+                {dailySeries.map((day) => {
+                  const rev = Number(day.room_revenue || 0);
+                  const heightPct = Math.max(4, Math.round((rev / maxDailyRevenue) * 100));
+                  const occ = Number(day.occupancy_percentage || 0);
+                  return (
+                    <div
+                      key={day.date}
+                      title={`${day.date}: ₹${rev.toLocaleString('en-IN')} • ${occ}% occupancy`}
+                      style={{ flex: '1 0 14px', display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end' }}
+                    >
+                      <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', marginBottom: '2px' }}>
+                        {occ > 0 ? `${Math.round(occ)}%` : ''}
+                      </div>
+                      <div
+                        style={{
+                          width: '100%',
+                          maxWidth: '22px',
+                          height: `${heightPct}%`,
+                          background: rev > 0 ? 'var(--forest)' : 'rgba(20,40,32,0.14)',
+                          borderRadius: '4px 4px 0 0',
+                          transition: 'height 0.25s ease',
+                        }}
+                      />
+                      <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+                        {day.date.slice(8)}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Category-Wise Revenue Chart */}
+          <div style={{ background: '#f8fafc', borderRadius: '12px', padding: '1rem', border: '1px solid rgba(20,40,32,0.08)' }}>
+            <div style={{ fontWeight: 700, color: 'var(--forest)', marginBottom: '0.75rem', fontSize: '0.95rem' }}>
+              Revenue by Room Category
+            </div>
+            {categoryRevenue.length === 0 ? (
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>No category revenue recorded.</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+                {categoryRevenue.map((cat) => {
+                  const val = Number(cat.total_revenue || cat.room_revenue || 0);
+                  const pct = Math.max(4, Math.round((val / maxCategoryRevenue) * 100));
+                  return (
+                    <div key={cat.room_type_code || cat.room_type_name}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '0.25rem' }}>
+                        <strong>{cat.room_type_name}</strong>
+                        <span>₹{val.toLocaleString('en-IN')}</span>
+                      </div>
+                      <div style={{ width: '100%', height: '8px', background: 'rgba(20,40,32,0.1)', borderRadius: '999px', overflow: 'hidden' }}>
+                        <div style={{ width: `${pct}%`, height: '100%', background: 'var(--gold-dark)', borderRadius: '999px' }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Room Master Table (Task 17) */}
