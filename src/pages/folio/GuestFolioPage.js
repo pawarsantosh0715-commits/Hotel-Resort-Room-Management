@@ -4,7 +4,7 @@ import {
   deleteFolioCharge,
   fetchFolioInvoice,
   recordFolioPayment,
-} from '../../services/api';
+} from '../../Services/api';
 import './GuestFolioPage.css';
 
 const CHARGE_CATEGORIES = [
