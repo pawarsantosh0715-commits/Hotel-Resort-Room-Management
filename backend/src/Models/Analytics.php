@@ -301,12 +301,18 @@ final class Analytics
             SQL;
         } else {
             $sql = <<<SQL
-                WITH period AS (
+                WITH bounds AS (
                     SELECT
                         CAST(:start_date AS DATE) AS start_date,
-                        CAST(:end_date AS DATE) AS end_date,
-                        DATE_ADD(CAST(:end_date AS DATE), INTERVAL 1 DAY) AS end_exclusive,
-                        GREATEST(1, DATEDIFF(CAST(:end_date AS DATE), CAST(:start_date AS DATE)) + 1) AS num_days
+                        CAST(:end_date AS DATE) AS end_date
+                ),
+                period AS (
+                    SELECT
+                        start_date,
+                        end_date,
+                        DATE_ADD(end_date, INTERVAL 1 DAY) AS end_exclusive,
+                        GREATEST(1, DATEDIFF(end_date, start_date) + 1) AS num_days
+                    FROM bounds
                 ),
                 category_inventory AS (
                     SELECT
