@@ -8,6 +8,7 @@ import {
   mapBackendReservation,
   mapBackendRoom,
   saveBackendRoom,
+  toggleHousekeepingStatus,
   transitionReservationStatus,
   updateBackendRoomStatus,
 } from './Services/api';
@@ -219,6 +220,13 @@ export default function App() {
     await refreshLiveData();
   };
 
+  const handleToggleHousekeeping = async (room) => {
+    if (!room?.backendId) return;
+    const nextStatus = room.status === 'Cleaning' ? 'Available' : 'Cleaning';
+    await toggleHousekeepingStatus(room.backendId, nextStatus);
+    await refreshLiveData();
+  };
+
   const handleOpenGalleryItem = (item) => {
     setSelectedGalleryItem(item);
     navigateTo('gallery-detail');
@@ -309,6 +317,7 @@ export default function App() {
             reservations={reservations}
             onSaveRoom={handleSaveRoom}
             onDeleteRoom={handleDeleteRoom}
+            onToggleHousekeeping={handleToggleHousekeeping}
           />
         )}
 

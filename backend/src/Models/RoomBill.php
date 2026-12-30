@@ -12,7 +12,7 @@ final class RoomBill
     public const VALID_METHODS = ['cash', 'card', 'bank_transfer', 'online'];
     public const VALID_CATEGORIES = ['room_service', 'laundry', 'spa', 'minibar', 'transport', 'other'];
 
-    public function __construct(private readonly PDO $db)
+    public function __construct(private PDO $db)
     {
         $this->ensureFolioChargesTable();
     }

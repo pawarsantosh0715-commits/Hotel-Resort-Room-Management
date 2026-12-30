@@ -13,11 +13,18 @@ const EMPTY_ROOM = {
   status: 'Available',
 };
 
-export default function AdminManagerPage({ rooms, reservations, onSaveRoom, onDeleteRoom }) {
+export default function AdminManagerPage({
+  rooms,
+  reservations,
+  onSaveRoom,
+  onDeleteRoom,
+  onToggleHousekeeping,
+}) {
   const [searchQuery, setSearchQuery] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState(null);
   const [form, setForm] = useState(EMPTY_ROOM);
+  const [hkBusyId, setHkBusyId] = useState('');
 
   const openAddModal = () => {
     setEditingRoom(null);
@@ -95,6 +102,7 @@ export default function AdminManagerPage({ rooms, reservations, onSaveRoom, onDe
                 <th>Capacity</th>
                 <th>Tariff / Night</th>
                 <th>Status</th>
+                <th>Housekeeping</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -111,6 +119,25 @@ export default function AdminManagerPage({ rooms, reservations, onSaveRoom, onDe
                     <span className={`ag-status-badge status-${room.status.toLowerCase()}`}>
                       {room.status}
                     </span>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="btn-outline"
+                      disabled={hkBusyId === room.id || room.status === 'Occupied'}
+                      style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}
+                      onClick={async () => {
+                        if (!onToggleHousekeeping) return;
+                        setHkBusyId(room.id);
+                        try {
+                          await onToggleHousekeeping(room);
+                        } finally {
+                          setHkBusyId('');
+                        }
+                      }}
+                    >
+                      {room.status === 'Cleaning' ? '✓ Mark Clean' : '🧹 Set Cleaning'}
+                    </button>
                   </td>
                   <td style={{ display: 'flex', gap: '0.45rem' }}>
                     <button className="btn-outline" style={{ padding: '0.35rem 0.8rem' }} onClick={() => openEditModal(room)}>
@@ -131,7 +158,7 @@ export default function AdminManagerPage({ rooms, reservations, onSaveRoom, onDe
         </div>
       </div>
 
-      {/* Searchable Reservation History Table (Task 18) */}
+      {/* Searchable Reservation History Table */}
       <div className="admin-panel">
         <div className="admin-panel-header">
           <h3>Reservation History</h3>

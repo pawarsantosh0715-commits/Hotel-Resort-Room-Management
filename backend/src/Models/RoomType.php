@@ -8,7 +8,7 @@ use PDO;
 
 final class RoomType
 {
-    public function __construct(private readonly PDO $db)
+    public function __construct(private PDO $db)
     {
     }
 
