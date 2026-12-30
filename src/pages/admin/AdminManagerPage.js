@@ -34,12 +34,6 @@ function formatMonthLabel(yearMonth) {
   return MONTH_FORMATTER.format(new Date(Date.UTC(year, month - 1, 1)));
 }
 
-function getOccupancyTone(pct) {
-  if (pct >= 70) return 'high';
-  if (pct >= 40) return 'mid';
-  return 'low';
-}
-
 function formatINR(value) {
   return `₹${Math.round(Number(value || 0)).toLocaleString('en-IN')}`;
 }
@@ -74,6 +68,8 @@ export default function AdminManagerPage({
   const [analytics, setAnalytics] = useState(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(true);
   const [analyticsError, setAnalyticsError] = useState('');
+  const [hoveredOccDay, setHoveredOccDay] = useState(null);
+  const [hoveredRevparDot, setHoveredRevparDot] = useState(null);
 
   const loadAnalytics = useCallback((range) => {
     setAnalyticsLoading(true);
@@ -176,6 +172,14 @@ export default function AdminManagerPage({
     ...categoryRevenue.map((c) => Number(c.total_revenue ?? c.room_revenue ?? 0))
   );
   const maxDailyRevpar = Math.max(1, ...dailySeries.map((d) => Number(d.revpar || 0)));
+  const maxDailyOcc = Math.max(
+    20,
+    Math.ceil(Math.max(0, ...dailySeries.map((d) => Number(d.occupancy_percentage || 0))) / 10) * 10
+  );
+  const totalCategoryRevenueSum = categoryRevenue.reduce(
+    (sum, c) => sum + Number(c.total_revenue ?? c.room_revenue ?? 0),
+    0
+  );
 
   // Peak & average stats for chart headers
   const peakDay = useMemo(() => {
@@ -189,34 +193,69 @@ export default function AdminManagerPage({
     );
   }, [dailySeries]);
 
-  // SVG polyline geometry for RevPAR trend chart
+  const peakRevparDay = useMemo(() => {
+    if (dailySeries.length === 0) return null;
+    return dailySeries.reduce(
+      (best, cur) =>
+        Number(cur.revpar || 0) > Number(best.revpar || 0) ? cur : best,
+      dailySeries[0]
+    );
+  }, [dailySeries]);
+
+  // Smooth cubic-bezier SVG chart geometry for RevPAR trend
   const revparChart = useMemo(() => {
-    if (dailySeries.length === 0) return { points: '', areaPath: '', dots: [] };
-    const width = 560;
-    const height = 140;
-    const padX = 16;
-    const padY = 14;
-    const plotW = width - padX * 2;
-    const plotH = height - padY * 2;
+    if (dailySeries.length === 0) {
+      return { width: 580, height: 175, linePath: '', areaPath: '', dots: [], yTicks: [], padLeft: 48, padRight: 16, baseY: 145 };
+    }
+    const width = 580;
+    const height = 175;
+    const padLeft = 48;
+    const padRight = 16;
+    const padTop = 18;
+    const padBottom = 26;
+    const plotW = width - padLeft - padRight;
+    const plotH = height - padTop - padBottom;
+    const baseY = padTop + plotH;
     const stepX = dailySeries.length > 1 ? plotW / (dailySeries.length - 1) : 0;
+
+    const yMax = Math.max(100, Math.ceil(maxDailyRevpar / 100) * 100);
+    const yTicks = [0, 0.5, 1].map((ratio) => ({
+      value: Math.round(yMax * ratio),
+      y: baseY - ratio * plotH,
+    }));
 
     const coords = dailySeries.map((d, idx) => {
       const value = Number(d.revpar || 0);
-      const x = dailySeries.length > 1 ? padX + idx * stepX : width / 2;
-      const y = padY + plotH - (value / maxDailyRevpar) * plotH;
-      return { x, y, value, date: d.date, adr: Number(d.adr || 0), revenue: Number(d.room_revenue || 0) };
+      const x = dailySeries.length > 1 ? padLeft + idx * stepX : padLeft + plotW / 2;
+      const y = baseY - (value / yMax) * plotH;
+      return {
+        x,
+        y,
+        value,
+        date: d.date,
+        adr: Number(d.adr || 0),
+        revenue: Number(d.room_revenue || 0),
+        occupancy: Number(d.occupancy_percentage || 0),
+      };
     });
 
-    const points = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
-    const baseY = padY + plotH;
+    let linePath = '';
+    if (coords.length > 0) {
+      linePath = `M ${coords[0].x.toFixed(1)},${coords[0].y.toFixed(1)}`;
+      for (let i = 1; i < coords.length; i += 1) {
+        const prev = coords[i - 1];
+        const curr = coords[i];
+        const cpX = ((prev.x + curr.x) / 2).toFixed(1);
+        linePath += ` C ${cpX},${prev.y.toFixed(1)} ${cpX},${curr.y.toFixed(1)} ${curr.x.toFixed(1)},${curr.y.toFixed(1)}`;
+      }
+    }
+
     const areaPath =
       coords.length > 1
-        ? `M ${coords[0].x.toFixed(1)},${baseY} L ${coords
-          .map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`)
-          .join(' L ')} L ${coords[coords.length - 1].x.toFixed(1)},${baseY} Z`
+        ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)},${baseY.toFixed(1)} L ${coords[0].x.toFixed(1)},${baseY.toFixed(1)} Z`
         : '';
 
-    return { width, height, points, areaPath, dots: coords };
+    return { width, height, padLeft, padRight, baseY, linePath, areaPath, dots: coords, yTicks };
   }, [dailySeries, maxDailyRevpar]);
 
   const openAddModal = () => {
@@ -377,83 +416,153 @@ export default function AdminManagerPage({
               <div>
                 <h4>Daily Occupancy %</h4>
                 <p>
-                  {peakDay
-                    ? `Peak: ${peakDay.date} (${peakDay.occupancy_percentage}%)`
+                  {hoveredOccDay
+                    ? `${hoveredOccDay.date} — ${hoveredOccDay.occupancy_percentage}% (${hoveredOccDay.occupied_rooms}/${hoveredOccDay.total_rooms} rooms)`
+                    : peakDay
+                    ? `Peak: ${peakDay.date} (${peakDay.occupancy_percentage}%) • Avg: ${occupancyPct}%`
                     : 'Percentage of operational rooms occupied each day'}
                 </p>
               </div>
               <div className="chart-legend">
-                <span className="legend-dot is-high" /> 70%+
-                <span className="legend-dot is-mid" /> 40–69%
-                <span className="legend-dot is-low" /> &lt;40%
+                <span className="legend-dot is-high" /> Active
+                <span className="legend-dot is-peak" /> Peak Day
               </div>
             </div>
             {dailySeries.length === 0 ? (
               <p className="chart-empty">No daily occupancy data for this range.</p>
             ) : (
-              <div className="occ-bars-wrap">
-                {dailySeries.map((day) => {
-                  const occ = Math.min(100, Math.max(0, Number(day.occupancy_percentage || 0)));
-                  const tone = getOccupancyTone(occ);
-                  return (
-                    <div
-                      key={day.date}
-                      className="occ-bar-col"
-                      title={`${day.date}: ${occ}% (${day.occupied_rooms}/${day.total_rooms} rooms) • RevPAR ${formatINR(day.revpar)}`}
-                    >
-                      <span className="occ-bar-val">
-                        {dailySeries.length <= 16 && occ > 0 ? `${Math.round(occ)}%` : ''}
-                      </span>
-                      <div className="occ-bar-track">
+              <div className="occ-chart-shell">
+                <div className="occ-yaxis">
+                  <span>{maxDailyOcc}%</span>
+                  <span>{Math.round(maxDailyOcc / 2)}%</span>
+                  <span>0%</span>
+                </div>
+                <div className="occ-plot-area">
+                  <div className="occ-gridline" style={{ bottom: '100%' }} />
+                  <div className="occ-gridline" style={{ bottom: '50%' }} />
+                  <div className="occ-gridline is-base" style={{ bottom: '0%' }} />
+                  <div
+                    className="occ-bars-wrap"
+                    onMouseLeave={() => setHoveredOccDay(null)}
+                  >
+                    {dailySeries.map((day) => {
+                      const occ = Math.min(100, Math.max(0, Number(day.occupancy_percentage || 0)));
+                      const scaledHeight = occ > 0 ? Math.max(8, (occ / maxDailyOcc) * 100) : 0;
+                      const isPeak = peakDay && day.date === peakDay.date && occ > 0;
+                      const isHovered = hoveredOccDay && hoveredOccDay.date === day.date;
+                      return (
                         <div
-                          className={`occ-bar-fill is-${tone}`}
-                          style={{ height: `${Math.max(occ > 0 ? 6 : 2, occ)}%` }}
-                        />
-                      </div>
-                      <span className="occ-bar-label">
-                        {dailySeries.length <= 31 ? day.date.slice(8) : ''}
-                      </span>
-                    </div>
-                  );
-                })}
+                          key={day.date}
+                          className={`occ-bar-col ${isHovered ? 'is-hovered' : ''}`}
+                          onMouseEnter={() => setHoveredOccDay(day)}
+                          title={`${day.date}: ${occ}% (${day.occupied_rooms}/${day.total_rooms} rooms) • RevPAR ${formatINR(day.revpar)}`}
+                        >
+                          <div className="occ-bar-track">
+                            <div
+                              className={`occ-bar-fill ${isPeak ? 'is-peak' : occ > 0 ? 'is-active' : 'is-zero'}`}
+                              style={{ height: `${scaledHeight}%` }}
+                            />
+                          </div>
+                          <span className="occ-bar-label">
+                            {dailySeries.length <= 16
+                              ? day.date.slice(8)
+                              : dailySeries.length <= 31 && (Number(day.date.slice(8)) % 3 === 0 || day.date === peakDay?.date)
+                              ? day.date.slice(8)
+                              : ''}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             )}
           </div>
 
-          {/* 2. Daily RevPAR Trend Chart (SVG Line/Area) */}
+          {/* 2. Daily RevPAR Trend Chart (Smooth SVG Area/Line) */}
           <div className="chart-card">
             <div className="chart-card-head">
               <div>
                 <h4>Daily RevPAR Trend</h4>
-                <p>Peak: {formatINR(maxDailyRevpar)} • Period Avg: {formatINR(revPar)}</p>
+                <p>
+                  {hoveredRevparDot
+                    ? `${hoveredRevparDot.date} — RevPAR ${formatINR(hoveredRevparDot.value)} • ADR ${formatINR(hoveredRevparDot.adr)}`
+                    : `Peak: ${formatINR(maxDailyRevpar)}${peakRevparDay ? ` (${peakRevparDay.date})` : ''} • Avg: ${formatINR(revPar)}`}
+                </p>
               </div>
+              <span className="chart-pill-stat">{formatINR(revPar)} avg</span>
             </div>
             {dailySeries.length === 0 ? (
               <p className="chart-empty">No RevPAR data for this range.</p>
             ) : (
-              <div className="svg-chart-wrap">
+              <div className="svg-chart-wrap" onMouseLeave={() => setHoveredRevparDot(null)}>
                 <svg
                   viewBox={`0 0 ${revparChart.width} ${revparChart.height}`}
                   className="revpar-svg"
                   role="img"
                   aria-label="Daily RevPAR trend chart"
                 >
-                  {revparChart.areaPath && (
-                    <path d={revparChart.areaPath} className="revpar-area" />
-                  )}
-                  {revparChart.points && (
-                    <polyline points={revparChart.points} className="revpar-line" />
-                  )}
-                  {revparChart.dots.map((dot) => (
-                    <circle key={dot.date} cx={dot.x} cy={dot.y} r={dailySeries.length <= 31 ? 3.5 : 2} className="revpar-dot">
-                      <title>
-                        {`${dot.date} • RevPAR ${formatINR(dot.value)} • ADR ${formatINR(dot.adr)} • Room Rev ${formatINR(dot.revenue)}`}
-                      </title>
-                    </circle>
+                  <defs>
+                    <linearGradient id="revparAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#132a24" stopOpacity="0.26" />
+                      <stop offset="100%" stopColor="#c5a46d" stopOpacity="0.02" />
+                    </linearGradient>
+                    <linearGradient id="revparLineGrad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#1d4036" />
+                      <stop offset="100%" stopColor="#b08b49" />
+                    </linearGradient>
+                  </defs>
+
+                  {revparChart.yTicks.map((tick) => (
+                    <g key={tick.value}>
+                      <line
+                        x1={revparChart.padLeft}
+                        x2={revparChart.width - revparChart.padRight}
+                        y1={tick.y}
+                        y2={tick.y}
+                        className="revpar-gridline"
+                      />
+                      <text
+                        x={revparChart.padLeft - 8}
+                        y={tick.y + 4}
+                        textAnchor="end"
+                        className="revpar-tick-label"
+                      >
+                        {formatCompactINR(tick.value)}
+                      </text>
+                    </g>
                   ))}
+
+                  {revparChart.areaPath && (
+                    <path d={revparChart.areaPath} fill="url(#revparAreaGrad)" />
+                  )}
+                  {revparChart.linePath && (
+                    <path d={revparChart.linePath} className="revpar-line" stroke="url(#revparLineGrad)" />
+                  )}
+                  {revparChart.dots.map((dot) => {
+                    const isPeak = peakRevparDay && dot.date === peakRevparDay.date && dot.value > 0;
+                    const isHovered = hoveredRevparDot && hoveredRevparDot.date === dot.date;
+                    return (
+                      <circle
+                        key={dot.date}
+                        cx={dot.x}
+                        cy={dot.y}
+                        r={isHovered ? 6 : isPeak ? 5 : dot.value > 0 ? 3.2 : 2}
+                        className={`revpar-dot ${isPeak ? 'is-peak' : ''} ${isHovered ? 'is-hovered' : ''}`}
+                        onMouseEnter={() => setHoveredRevparDot(dot)}
+                      >
+                        <title>
+                          {`${dot.date} • RevPAR ${formatINR(dot.value)} • ADR ${formatINR(dot.adr)} • Room Rev ${formatINR(dot.revenue)}`}
+                        </title>
+                      </circle>
+                    );
+                  })}
                 </svg>
                 <div className="svg-axis-labels">
                   <span>{dateRange.startDate}</span>
+                  {dailySeries.length > 2 && (
+                    <span>{dailySeries[Math.floor(dailySeries.length / 2)].date}</span>
+                  )}
                   <span>{dateRange.endDate}</span>
                 </div>
               </div>
@@ -467,13 +576,52 @@ export default function AdminManagerPage({
                 <h4>Monthly Revenue</h4>
                 <p>Room revenue aggregated by month for the selected period</p>
               </div>
+              {monthlySeries.length === 1 && (
+                <span className="chart-pill-stat">Tip: try 6M view</span>
+              )}
             </div>
             {monthlySeries.length === 0 ? (
               <p className="chart-empty">No monthly revenue data available.</p>
+            ) : monthlySeries.length === 1 ? (
+              <div className="monthly-spotlight">
+                <div className="monthly-spotlight-bar-col">
+                  <span className="monthly-bar-amount">{formatCompactINR(monthlySeries[0].roomRevenue)}</span>
+                  <div className="monthly-bar-track is-spotlight">
+                    <div className="monthly-bar-fill" style={{ height: '86%' }} />
+                  </div>
+                  <span className="monthly-bar-label">{monthlySeries[0].label}</span>
+                </div>
+                <div className="monthly-spotlight-stats">
+                  <div className="spotlight-stat">
+                    <span>Room Revenue</span>
+                    <strong>{formatINR(monthlySeries[0].roomRevenue)}</strong>
+                  </div>
+                  <div className="spotlight-stat">
+                    <span>Extras Revenue</span>
+                    <strong>{formatINR(summary.total_extras_revenue ?? 0)}</strong>
+                  </div>
+                  <div className="spotlight-stat">
+                    <span>Avg Occupancy</span>
+                    <strong>{monthlySeries[0].avgOccupancy}%</strong>
+                  </div>
+                  <div className="spotlight-stat">
+                    <span>Avg RevPAR</span>
+                    <strong>{formatINR(monthlySeries[0].avgRevpar)}</strong>
+                  </div>
+                  <div className="spotlight-stat">
+                    <span>Room-Nights Sold</span>
+                    <strong>{summary.occupied_room_nights ?? monthlySeries[0].occupiedRoomNights}</strong>
+                  </div>
+                  <div className="spotlight-stat">
+                    <span>ADR</span>
+                    <strong>{formatINR(adr)}</strong>
+                  </div>
+                </div>
+              </div>
             ) : (
               <div className="monthly-bars">
                 {monthlySeries.map((month) => {
-                  const pct = Math.max(4, Math.round((month.roomRevenue / maxMonthlyRevenue) * 100));
+                  const pct = Math.max(month.roomRevenue > 0 ? 8 : 2, Math.round((month.roomRevenue / maxMonthlyRevenue) * 100));
                   return (
                     <div
                       key={month.key}
@@ -493,12 +641,16 @@ export default function AdminManagerPage({
             )}
           </div>
 
-          {/* 4. Revenue by Room Category Chart (fixed backend field names) */}
+          {/* 4. Revenue by Room Category Chart */}
           <div className="chart-card">
             <div className="chart-card-head">
               <div>
                 <h4>Revenue by Room Category</h4>
-                <p>Combined room + extras revenue with occupancy &amp; RevPAR</p>
+                <p>Combined room + extras revenue with share &amp; RevPAR</p>
+              </div>
+              <div className="chart-legend">
+                <span className="legend-dot is-high" /> Room
+                <span className="legend-dot is-peak" /> Extras
               </div>
             </div>
             {categoryRevenue.length === 0 ? (
@@ -513,12 +665,19 @@ export default function AdminManagerPage({
                   const extrasVal = Number(cat.extras_revenue ?? 0);
                   const totalPct = Math.max(totalVal > 0 ? 4 : 0, Math.round((totalVal / maxCategoryRevenue) * 100));
                   const roomShare = totalVal > 0 ? Math.round((roomVal / totalVal) * 100) : 100;
+                  const revShare =
+                    totalCategoryRevenueSum > 0
+                      ? Math.round((totalVal / totalCategoryRevenueSum) * 100)
+                      : 0;
 
                   return (
                     <div key={key} className="category-bar-item">
                       <div className="category-bar-meta">
-                        <strong>{name}</strong>
-                        <span>{formatINR(totalVal)}</span>
+                        <strong>
+                          {name}
+                          <span className="category-share-badge">{revShare}%</span>
+                        </strong>
+                        <span className="category-total-amt">{formatINR(totalVal)}</span>
                       </div>
                       <div className="category-bar-track">
                         <div className="category-bar-fill-wrap" style={{ width: `${totalPct}%` }}>
