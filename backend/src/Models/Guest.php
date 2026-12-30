@@ -10,7 +10,7 @@ final class Guest
 {
     public const VALID_ID_TYPES = ['passport', 'national_id', 'drivers_license'];
 
-    public function __construct(private readonly PDO $db)
+    public function __construct(private PDO $db)
     {
     }
 

@@ -25,7 +25,7 @@ final class Reservation
         'cancelled'   => [],
     ];
 
-    public function __construct(private readonly PDO $db)
+    public function __construct(private PDO $db)
     {
     }
 

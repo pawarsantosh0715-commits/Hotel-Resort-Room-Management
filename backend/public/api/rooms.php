@@ -175,6 +175,7 @@ try {
                 ':status' => $status,
                 ':id' => $id,
             ]);
+            $roomModel->updateTariff($id, $tariff);
         } elseif ($tariff !== null) {
             $roomModel->updateTariff($id, $tariff);
             if (!empty($payload['status'])) {

@@ -12,7 +12,7 @@ final class Room
 {
     public const VALID_STATUSES = ['available', 'occupied', 'cleaning', 'maintenance'];
 
-    public function __construct(private readonly PDO $db)
+    public function __construct(private PDO $db)
     {
     }
 
