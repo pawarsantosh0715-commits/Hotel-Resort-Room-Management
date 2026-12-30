@@ -21,6 +21,7 @@ final class Database
             return self::$instance;
         }
 
+        self::loadEnv();
         $driver = getenv('DB_DRIVER') ?: 'sqlite';
 
         try {
@@ -85,10 +86,49 @@ final class Database
     }
 
     /**
-     * Ensures Day 19 reservation date-range indexes exist on pre-initialized SQLite databases.
+     * Loads key=value pairs from backend/.env if not already set in the process environment.
+     */
+    private static function loadEnv(): void
+    {
+        $envPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . '.env';
+        if (!is_file($envPath)) {
+            return;
+        }
+
+        $lines = file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if ($lines === false) {
+            return;
+        }
+
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+            if ($trimmed === '' || str_starts_with($trimmed, '#') || !str_contains($trimmed, '=')) {
+                continue;
+            }
+            [$key, $value] = explode('=', $trimmed, 2);
+            $key = trim($key);
+            $value = trim($value, " \t\n\r\0\x0B\"'");
+            if ($key !== '' && getenv($key) === false) {
+                putenv("{$key}={$value}");
+                $_ENV[$key] = $value;
+            }
+        }
+    }
+
+    /**
+     * Ensures schema columns and Day 19 reservation date-range indexes exist on pre-initialized SQLite databases.
      */
     private static function ensureSqliteIndexes(PDO $pdo): void
     {
+        $cols = $pdo->query("PRAGMA table_info('rooms')")->fetchAll();
+        $colNames = array_column($cols, 'name');
+        if (!in_array('custom_rate', $colNames, true)) {
+            $pdo->exec('ALTER TABLE rooms ADD COLUMN custom_rate DECIMAL(10, 2);');
+        }
+        if (!in_array('custom_amenities', $colNames, true)) {
+            $pdo->exec('ALTER TABLE rooms ADD COLUMN custom_amenities TEXT;');
+        }
+
         $pdo->exec(<<<SQL
             CREATE INDEX IF NOT EXISTS idx_reservations_dates ON reservations(check_in_date, check_out_date);
             CREATE INDEX IF NOT EXISTS idx_reservations_check_out ON reservations(check_out_date);

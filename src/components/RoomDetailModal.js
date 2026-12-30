@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { MEAL_PLANS } from '../data/mockdata';
+import { MEAL_PLANS } from '../constants/resortConfig';
 import './RoomDetailModal.css';
 
 export default function RoomDetailModal({ room, onClose, onBookWithPlan }) {
@@ -10,18 +10,11 @@ export default function RoomDetailModal({ room, onClose, onBookWithPlan }) {
   const [isNotified, setIsNotified] = useState(false);
 
   const images = room?.images || [];
-  const totalImages = images.length;
 
-  // Auto-swipe every 2 seconds (resets whenever imgIdx changes)
+  // Reset carousel index when opening a different room
   useEffect(() => {
-    if (totalImages <= 1) return;
-
-    const timer = setInterval(() => {
-      setImgIdx((prev) => (prev + 1) % totalImages);
-    }, 2000);
-
-    return () => clearInterval(timer);
-  }, [totalImages, imgIdx]);
+    setImgIdx(0);
+  }, [room]);
 
   // Check if the user already set a notification for this room
   useEffect(() => {
@@ -55,8 +48,8 @@ export default function RoomDetailModal({ room, onClose, onBookWithPlan }) {
 
   return (
     <div className="rdm-backdrop" onClick={onClose}>
-      <div className="rdm-panel" onClick={(e) => e.stopPropagation()}>
-        {/* Image Carousel */}
+      <div className="rdm-panel rdm-split" onClick={(e) => e.stopPropagation()}>
+        {/* Left Pane: Full-height Image Gallery */}
         <div className="rdm-carousel">
           <div
             className="rdm-carousel-track"
@@ -71,19 +64,23 @@ export default function RoomDetailModal({ room, onClose, onBookWithPlan }) {
               />
             ))}
           </div>
+          <div className="rdm-carousel-scrim" />
 
-          <button className="rdm-close" onClick={onClose}>×</button>
+          <span className={`ag-status-badge rdm-media-status status-${room.status.toLowerCase()}`}>
+            ● {room.status}
+          </span>
 
           {images.length > 1 && (
             <>
-              <button className="rdm-arrow prev" onClick={prevImg}>‹</button>
-              <button className="rdm-arrow next" onClick={nextImg}>›</button>
+              <button className="rdm-arrow prev" onClick={prevImg} aria-label="Previous photo">‹</button>
+              <button className="rdm-arrow next" onClick={nextImg} aria-label="Next photo">›</button>
               <div className="rdm-dots">
                 {images.map((_, i) => (
                   <button
                     key={i}
                     className={`rdm-dot ${i === imgIdx ? 'active' : ''}`}
                     onClick={() => setImgIdx(i)}
+                    aria-label={`View photo ${i + 1}`}
                   />
                 ))}
               </div>
@@ -91,46 +88,31 @@ export default function RoomDetailModal({ room, onClose, onBookWithPlan }) {
           )}
         </div>
 
-        {/* Details & Meal-Plan Comparison */}
+        {/* Right Pane: Details & Meal-Plan Comparison */}
         <div className="rdm-content">
+          <button className="rdm-close" onClick={onClose} aria-label="Close details">×</button>
+
           <div className="rdm-header">
             <div>
               <span className="ag-eyebrow">Room #{room.number} • {room.type}</span>
-              <h2 style={{ fontSize: '2.2rem', color: 'var(--forest)', lineHeight: 1.1 }}>
-                {room.name}
-              </h2>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.3rem' }}>
-                {room.bedType} • Up to {room.maxOccupancy} Guests • {room.size}
+              <h2 className="rdm-title">{room.name}</h2>
+              <p className="rdm-specs">
+                {room.bedType} · Up to {room.maxOccupancy} Guests · {room.size}
               </p>
             </div>
-            <span className={`ag-status-badge status-${room.status.toLowerCase()}`}>
-              ● {room.status}
-            </span>
           </div>
 
-          <p style={{ fontSize: '0.94rem', marginBottom: '1rem' }}>{room.description}</p>
+          <p className="rdm-desc">{room.description}</p>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.5rem' }}>
+          <div className="rdm-amenities">
             {room.amenities.map((a) => (
-              <span
-                key={a}
-                style={{
-                  background: 'var(--forest)',
-                  color: 'var(--gold)',
-                  padding: '0.3rem 0.85rem',
-                  borderRadius: '999px',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                }}
-              >
-                ✓ {a}
+              <span key={a} className="rdm-amenity-chip">
+                {a}
               </span>
             ))}
           </div>
 
-          <h3 style={{ fontSize: '1.4rem', color: 'var(--forest)' }}>
-            Compare Meal Plans
-          </h3>
+          <div className="rdm-section-label">Compare Meal Plans</div>
 
           <div className="meal-grid">
             {MEAL_PLANS.map((plan) => (

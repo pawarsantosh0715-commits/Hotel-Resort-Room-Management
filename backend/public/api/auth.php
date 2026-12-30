@@ -36,19 +36,36 @@ function authJson(int $statusCode, array $payload): never
 
 function ensureUsersTable(PDO $db): void
 {
-    $db->exec(<<<SQL
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name VARCHAR(120) NOT NULL,
-            email VARCHAR(150) NOT NULL UNIQUE,
-            phone VARCHAR(30) DEFAULT '',
-            password_hash VARCHAR(255) NOT NULL,
-            role VARCHAR(20) NOT NULL DEFAULT 'guest'
-                CHECK (role IN ('guest', 'admin')),
-            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-        );
-    SQL);
+    $driver = (string) $db->getAttribute(PDO::ATTR_DRIVER_NAME);
+    if ($driver === 'mysql') {
+        $db->exec(<<<SQL
+            CREATE TABLE IF NOT EXISTS users (
+                id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                name VARCHAR(120) NOT NULL,
+                email VARCHAR(150) NOT NULL UNIQUE,
+                phone VARCHAR(30) NOT NULL DEFAULT '',
+                password_hash VARCHAR(255) NOT NULL,
+                role ENUM('guest', 'admin') NOT NULL DEFAULT 'guest',
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                INDEX idx_users_email (email)
+            ) ENGINE=InnoDB;
+        SQL);
+    } else {
+        $db->exec(<<<SQL
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name VARCHAR(120) NOT NULL,
+                email VARCHAR(150) NOT NULL UNIQUE,
+                phone VARCHAR(30) DEFAULT '',
+                password_hash VARCHAR(255) NOT NULL,
+                role VARCHAR(20) NOT NULL DEFAULT 'guest'
+                    CHECK (role IN ('guest', 'admin')),
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+        SQL);
+    }
 
     $count = (int) $db->query('SELECT COUNT(*) FROM users')->fetchColumn();
     if ($count === 0) {

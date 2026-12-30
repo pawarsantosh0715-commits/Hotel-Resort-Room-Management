@@ -1,4 +1,4 @@
-.rdm-backdrop {
+  .rdm-backdrop {
   position: fixed;
   inset: 0;
   z-index: 500;
@@ -12,39 +12,70 @@
 .rdm-panel {
   background: var(--bg-ivory);
   width: 100%;
-  max-width: 960px;
-  max-height: 90vh;
-  overflow-y: auto;
-  border-radius: 26px;
-  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.4);
-  border: 1px solid rgba(197, 164, 109, 0.35);
+  max-width: 1040px;
+  max-height: 88vh;
+  overflow: hidden;
+  border-radius: 18px;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.36);
+  border: 1px solid rgba(197, 164, 109, 0.28);
+  animation: rdmFadeIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rdm-split {
+  display: grid;
+  grid-template-columns: 44% 56%;
 }
 
 .rdm-carousel {
   position: relative;
-  height: 340px;
+  width: 100%;
+  height: 100%;
+  min-height: 460px;
   background: #0d1e19;
   overflow: hidden;
 }
 
-.rdm-carousel img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.rdm-carousel-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(13, 30, 25, 0.45) 0%,
+    transparent 35%,
+    rgba(13, 30, 25, 0.25) 100%
+  );
+}
+
+.rdm-media-status {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
 }
 
 .rdm-close {
   position: absolute;
   top: 16px;
   right: 16px;
-  width: 40px;
-  height: 40px;
+  z-index: 3;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  border: none;
-  background: rgba(19, 42, 36, 0.85);
-  color: #fff;
-  font-size: 1.2rem;
+  border: 1px solid var(--border-soft);
+  background: #fff;
+  color: var(--forest);
+  font-size: 1.15rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
   cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.rdm-close:hover {
+  background: var(--forest);
+  color: var(--gold);
 }
 
 .rdm-arrow {
@@ -89,32 +120,81 @@
 }
 
 .rdm-content {
-  padding: 1.8rem 2rem 2.2rem;
+  position: relative;
+  padding: 1.75rem 2rem 1.65rem;
+  overflow-y: auto;
+  max-height: 88vh;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
 }
 
 .rdm-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  flex-wrap: wrap;
   gap: 1rem;
-  margin-bottom: 1.2rem;
+  margin-bottom: 0.65rem;
+  padding-right: 2.25rem;
+}
+
+.rdm-title {
+  font-size: 2rem;
+  color: var(--forest);
+  line-height: 1.1;
+}
+
+.rdm-specs {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  margin-top: 0.3rem;
+}
+
+.rdm-desc {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin-bottom: 0.9rem;
+}
+
+.rdm-amenities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1.15rem;
+}
+
+.rdm-amenity-chip {
+  background: #fff;
+  color: var(--forest);
+  border: 1px solid var(--border-soft);
+  padding: 0.24rem 0.65rem;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 500;
+}
+
+.rdm-section-label {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--forest);
 }
 
 .meal-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
-  gap: 0.9rem;
-  margin: 1.2rem 0 1.6rem;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.65rem;
+  margin: 0.65rem 0 1.15rem;
 }
 
 .meal-card {
   background: #fff;
-  border: 2px solid var(--border-soft);
-  border-radius: 16px;
-  padding: 1rem 1.1rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 0.72rem 0.85rem;
   cursor: pointer;
-  transition: all 0.22s ease;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .meal-card:hover {
@@ -124,7 +204,7 @@
 .meal-card.selected {
   border-color: var(--forest);
   background: #f2f7f5;
-  box-shadow: 0 8px 20px rgba(19, 42, 36, 0.08);
+  box-shadow: inset 0 2px 0 var(--gold);
 }
 
 .meal-card ul {
@@ -141,7 +221,8 @@
 .modal-carousel-viewport {
   position: relative;
   width: 100%;
-  height: 360px; /* Matches your current modal image height */
+  height: 360px;
+  /* Matches your current modal image height */
   overflow: hidden;
 }
 
@@ -160,24 +241,57 @@
   object-fit: cover;
   display: block;
 }
-.rdm-carousel {
-  overflow: hidden;
-}
 
 .rdm-carousel-track {
   display: flex;
   width: 100%;
   height: 100%;
-  transition: transform 0.65s cubic-bezier(0.25, 0.8, 0.25, 1);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
 .rdm-carousel-slide {
   flex: 0 0 100%;
+  min-width: 100%;
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+
+@keyframes rdmFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 860px) {
+  .rdm-panel {
+    overflow-y: auto;
+  }
+  .rdm-split {
+    grid-template-columns: 1fr;
+  }
+  .rdm-carousel {
+    height: 240px;
+    min-height: 240px;
+  }
+  .rdm-content {
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
+@media (max-width: 520px) {
+  .meal-grid {
+    grid-template-columns: 1fr;
+  }
 }
 .btn-notify {
   padding: 0.78rem 1.5rem;

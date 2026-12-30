@@ -11,7 +11,7 @@ import {
   toggleHousekeepingStatus,
   transitionReservationStatus,
   updateBackendRoomStatus,
-} from './Services/api';
+} from './services/api';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Preloader from './components/PreLoader';
@@ -25,10 +25,14 @@ import GuestFolioPage from './pages/folio/GuestFolioPage';
 import AdminManagerPage from './pages/admin/AdminManagerPage';
 import AuthPage from './pages/auth/AuthPage';
 import ProfilePage from './pages/profile/ProfilePage';
+import AboutPage from './pages/about/AboutPage';
+import ContactPage from './pages/contact/ContactPage';
 
 const VALID_PAGES = new Set([
   'home',
   'rooms',
+  'about',
+  'contact',
   'booking',
   'frontdesk',
   'folio',
@@ -50,10 +54,17 @@ export default function App() {
   const [loadingData, setLoadingData] = useState(true);
   const [syncError, setSyncError] = useState('');
   const [selectedGalleryItem, setSelectedGalleryItem] = useState(null);
-  const [showPreloader, setShowPreloader] = useState(true);
+  const [showPreloader, setShowPreloader] = useState(() => {
+    try {
+      return !sessionStorage.getItem('ag_preloader_seen');
+    } catch {
+      return true;
+    }
+  });
   const [currentUser, setCurrentUser] = useState(() => {
     try {
-      const saved = localStorage.getItem('ag_user');
+      localStorage.removeItem('ag_user');
+      const saved = sessionStorage.getItem('ag_user');
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
@@ -77,8 +88,14 @@ export default function App() {
     guests: 2,
   });
 
+  const isLoggedIn = Boolean(currentUser);
+
   const navigateTo = (page) => {
-    const nextPage = VALID_PAGES.has(page) ? page : 'home';
+    let nextPage = VALID_PAGES.has(page) ? page : 'home';
+    const authPages = ['booking', 'frontdesk', 'folio', 'profile', 'admin'];
+    if (authPages.includes(nextPage) && !isLoggedIn) {
+      nextPage = 'auth';
+    }
     setActivePage(nextPage);
     if (window.location.hash !== `#${nextPage}`) {
       window.location.hash = nextPage;
@@ -90,12 +107,18 @@ export default function App() {
     const onHashChange = () => {
       const hash = window.location.hash.replace(/^#/, '');
       if (VALID_PAGES.has(hash)) {
+        const authPages = ['booking', 'frontdesk', 'folio', 'profile', 'admin'];
+        if (authPages.includes(hash) && !isLoggedIn) {
+          setActivePage('auth');
+          window.location.hash = 'auth';
+          return;
+        }
         setActivePage(hash);
       }
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [isLoggedIn]);
 
   const refreshLiveData = useCallback(async () => {
     try {
@@ -158,19 +181,34 @@ export default function App() {
     setRoomFilter({ type: 'All', checkIn: '', checkOut: '', guests: 1 });
   };
 
-  const handleAuthSuccess = (user) => {
-    setCurrentUser(user);
+  const handlePreloaderFinish = () => {
+    setShowPreloader(false);
     try {
-      localStorage.setItem('ag_user', JSON.stringify(user));
+      sessionStorage.setItem('ag_preloader_seen', '1');
     } catch {
       // ignore storage errors
     }
-    navigateTo(user.role === 'admin' ? 'admin' : 'profile');
+  };
+
+  const handleAuthSuccess = (user) => {
+    setCurrentUser(user);
+    try {
+      sessionStorage.setItem('ag_user', JSON.stringify(user));
+    } catch {
+      // ignore storage errors
+    }
+    setShowPreloader(true);
+    setActivePage('home');
+    if (window.location.hash !== '#home') {
+      window.location.hash = 'home';
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleLogout = () => {
     setCurrentUser(null);
     try {
+      sessionStorage.removeItem('ag_user');
       localStorage.removeItem('ag_user');
     } catch {
       // ignore storage errors
@@ -234,7 +272,7 @@ export default function App() {
 
   return (
     <div className="ag-app">
-      {showPreloader && <Preloader onFinish={() => setShowPreloader(false)} />}
+      {showPreloader && <Preloader onFinish={handlePreloaderFinish} />}
 
       <Navbar
         activePage={activePage}
@@ -261,6 +299,8 @@ export default function App() {
             onOpenGalleryItem={handleOpenGalleryItem}
           />
         )}
+        {activePage === 'about' && <AboutPage onNavigate={navigateTo} />}
+        {activePage === 'contact' && <ContactPage onNavigate={navigateTo} />}
         {activePage === 'auth' && (
           <AuthPage
             onAuthSuccess={handleAuthSuccess}
@@ -309,15 +349,27 @@ export default function App() {
           />
         )}
 
-        {activePage === 'folio' && <GuestFolioPage reservations={reservations} />}
+        {activePage === 'folio' && (
+          <GuestFolioPage
+            reservations={reservations}
+            user={currentUser}
+            onNavigate={navigateTo}
+          />
+        )}
 
-        {activePage === 'admin' && (
+        {activePage === 'admin' && isLoggedIn && (
           <AdminManagerPage
             rooms={rooms}
             reservations={reservations}
             onSaveRoom={handleSaveRoom}
             onDeleteRoom={handleDeleteRoom}
             onToggleHousekeeping={handleToggleHousekeeping}
+          />
+        )}
+        {activePage === 'admin' && !isLoggedIn && (
+          <AuthPage
+            onAuthSuccess={handleAuthSuccess}
+            onNavigate={navigateTo}
           />
         )}
 
@@ -332,7 +384,7 @@ export default function App() {
         )}
       </main>
 
-      <Footer onNavigate={navigateTo} />
+      <Footer onNavigate={navigateTo} currentUser={currentUser} />
       {detailRoom && (
         <RoomDetailModal
           room={detailRoom}

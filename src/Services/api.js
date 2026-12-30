@@ -19,10 +19,39 @@ const REVERSE_STATUS_MAP = {
   Maintenance: 'maintenance',
 };
 
-const FALLBACK_IMAGES = [
-  'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1000&q=80',
-  'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1000&q=80',
-];
+const LOCAL_ROOM_IMAGES = {
+  '101': ['./assets/rooms/room-101.jpg', './assets/rooms/room-102.jpg'],
+  '102': ['./assets/rooms/room-102.jpg', './assets/rooms/room-104.jpg'],
+  '103': ['./assets/rooms/room-103.jpg', './assets/rooms/room-101.jpg'],
+  '104': ['./assets/rooms/room-104.jpg', './assets/rooms/room-105.jpg'],
+  '105': ['./assets/rooms/room-105.jpg', './assets/rooms/room-106.jpg'],
+  '106': ['./assets/rooms/room-106.jpg', './assets/rooms/room-102.jpg'],
+  '201': ['./assets/rooms/room-201.jpg', './assets/rooms/room-203.jpg'],
+  '202': ['./assets/rooms/room-202.jpg', './assets/rooms/room-204.jpg'],
+  '203': ['./assets/rooms/room-203.jpg', './assets/rooms/room-201.jpg'],
+  '204': ['./assets/rooms/room-204.jpg', './assets/rooms/room-205.jpg'],
+  '205': ['./assets/rooms/room-205.jpg', './assets/rooms/room-206.jpg'],
+  '206': ['./assets/rooms/room-206.jpg', './assets/rooms/room-202.jpg'],
+  '301': ['./assets/rooms/room-301.jpg', './assets/rooms/room-401.jpg'],
+  '302': ['./assets/rooms/room-302.jpg', './assets/rooms/room-303.jpg'],
+  '303': ['./assets/rooms/room-303.jpg', './assets/rooms/room-304.jpg'],
+  '304': ['./assets/rooms/room-304.jpg', './assets/rooms/room-305.jpg'],
+  '305': ['./assets/rooms/room-305.jpg', './assets/rooms/room-302.jpg'],
+  '401': ['./assets/rooms/room-401.jpg', './assets/rooms/room-301.jpg'],
+};
+
+function getRoomImages(roomNumber, typeLabel) {
+  if (LOCAL_ROOM_IMAGES[roomNumber]) {
+    return LOCAL_ROOM_IMAGES[roomNumber];
+  }
+  if (typeLabel === 'Villa') {
+    return ['./assets/rooms/room-401.jpg', './assets/rooms/room-301.jpg'];
+  }
+  if (typeLabel === 'Suite') {
+    return ['./assets/rooms/room-302.jpg', './assets/rooms/room-305.jpg'];
+  }
+  return ['./assets/rooms/room-201.jpg', './assets/rooms/room-101.jpg'];
+}
 
 function inferRoomType(name = '') {
   const lower = name.toLowerCase();
@@ -63,7 +92,7 @@ export function mapBackendRoom(row) {
     status: STATUS_MAP[statusKey] || 'Available',
     guestName: statusKey === 'occupied' ? (row.guest_name || '') : '',
     amenities: parseAmenities(row.amenities),
-    images: FALLBACK_IMAGES,
+    images: getRoomImages(roomNumber, typeLabel),
     description:
       row.room_type_description ||
       row.notes ||
@@ -274,6 +303,25 @@ export async function deleteFolioCharge(chargeId) {
   const data = await res.json();
   if (!res.ok) {
     throw new Error(data.error || 'Failed to delete charge');
+  }
+  return data;
+}
+
+export async function recordFolioPayment({ billId, bookingReference, amount, paymentMethod }) {
+  const res = await fetch(`${API_BASE}/folio.php`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      action: 'record_payment',
+      bill_id: Number(billId),
+      booking_reference: bookingReference,
+      amount: Number(amount),
+      payment_method: paymentMethod,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Failed to record payment');
   }
   return data;
 }

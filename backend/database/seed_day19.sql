@@ -10,7 +10,7 @@ VALUES (
     'EXC-STE',
     'Executive Suite',
     'Refined executive suite featuring a private lounge, dedicated workspace, and panoramic resort views.',
-    360.00,
+    16500.00,
     3,
     '["Wi-Fi", "Executive Lounge Access", "King Bed", "Separate Living Area", "Workspace", "Espresso Machine"]'
 );
@@ -68,21 +68,21 @@ FROM guests g, rooms r WHERE g.email = 'priya.nair@example.com' AND r.room_numbe
 
 -- 5. Corresponding room bills for new reservations
 INSERT OR IGNORE INTO room_bills (reservation_id, bill_number, room_charges, extras_charges, tax_amount, discount_amount, total_amount, paid_amount, payment_status, payment_method, paid_at, notes)
-SELECT res.id, 'BILL-2026-5005', 1800.00, 120.00, 230.40, 0.00, 2150.40, 2150.40, 'paid', 'card', '2026-12-25 10:30:00', '5 nights Executive Suite + Lounge'
+SELECT res.id, 'BILL-2026-5005', 82500.00, 4500.00, 10440.00, 0.00, 97440.00, 97440.00, 'paid', 'card', '2026-12-25 10:30:00', '5 nights Executive Suite + Lounge'
 FROM reservations res WHERE res.booking_reference = 'RES-2026-1005';
 
 INSERT OR IGNORE INTO room_bills (reservation_id, bill_number, room_charges, extras_charges, tax_amount, discount_amount, total_amount, paid_amount, payment_status, payment_method, paid_at, notes)
-SELECT res.id, 'BILL-2026-5006', 1800.00, 95.00, 227.40, 0.00, 2122.40, 1000.00, 'partial', 'online', NULL, '5 nights Executive Suite + Room Service'
+SELECT res.id, 'BILL-2026-5006', 82500.00, 3200.00, 10284.00, 0.00, 95984.00, 45000.00, 'partial', 'online', NULL, '5 nights Executive Suite + Room Service'
 FROM reservations res WHERE res.booking_reference = 'RES-2026-1006';
 
 INSERT OR IGNORE INTO room_bills (reservation_id, bill_number, room_charges, extras_charges, tax_amount, discount_amount, total_amount, paid_amount, payment_status, payment_method, paid_at, notes)
-SELECT res.id, 'BILL-2026-5007', 960.00, 60.00, 122.40, 0.00, 1142.40, 1142.40, 'paid', 'card', '2026-12-25 15:00:00', '4 nights Deluxe Ocean View'
+SELECT res.id, 'BILL-2026-5007', 50000.00, 2200.00, 6264.00, 0.00, 58464.00, 58464.00, 'paid', 'card', '2026-12-25 15:00:00', '4 nights Deluxe Ocean View'
 FROM reservations res WHERE res.booking_reference = 'RES-2026-1007';
 
 INSERT OR IGNORE INTO room_bills (reservation_id, bill_number, room_charges, extras_charges, tax_amount, discount_amount, total_amount, paid_amount, payment_status, payment_method, paid_at, notes)
-SELECT res.id, 'BILL-2026-5008', 560.00, 30.00, 70.80, 0.00, 660.80, 660.80, 'paid', 'card', '2026-12-24 14:00:00', '4 nights Standard Garden Room'
+SELECT res.id, 'BILL-2026-5008', 30000.00, 1200.00, 3744.00, 0.00, 34944.00, 34944.00, 'paid', 'card', '2026-12-24 14:00:00', '4 nights Standard Garden Room'
 FROM reservations res WHERE res.booking_reference = 'RES-2026-1008';
 
 INSERT OR IGNORE INTO room_bills (reservation_id, bill_number, room_charges, extras_charges, tax_amount, discount_amount, total_amount, paid_amount, payment_status, payment_method, paid_at, notes)
-SELECT res.id, 'BILL-2026-5009', 960.00, 0.00, 115.20, 0.00, 1075.20, 0.00, 'unpaid', NULL, NULL, '4 nights Deluxe Ocean View'
+SELECT res.id, 'BILL-2026-5009', 50000.00, 0.00, 6000.00, 0.00, 56000.00, 0.00, 'unpaid', NULL, NULL, '4 nights Deluxe Ocean View'
 FROM reservations res WHERE res.booking_reference = 'RES-2026-1009';

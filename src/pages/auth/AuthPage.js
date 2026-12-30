@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import BrandLogo from '../../components/Brandlogo';
-import { loginUser, registerUser } from '../../Services/api';
+import { loginUser, registerUser } from '../../services/api';
 import './AuthPage.css';
 
 export default function AuthPage({ onAuthSuccess, onNavigate }) {
@@ -171,7 +171,7 @@ export default function AuthPage({ onAuthSuccess, onNavigate }) {
               <input
                 type="email"
                 name="email"
-                placeholder="you@example.com"
+                placeholder="name@domain.com"
                 value={form.email}
                 onChange={handleChange}
                 required

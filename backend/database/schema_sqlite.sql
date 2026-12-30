@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS rooms (
     floor INTEGER NOT NULL DEFAULT 1,
     status VARCHAR(20) NOT NULL DEFAULT 'available'
         CHECK (status IN ('available', 'occupied', 'cleaning', 'maintenance')),
+    custom_rate DECIMAL(10, 2) CHECK (custom_rate IS NULL OR custom_rate >= 0),
+    custom_amenities TEXT,
     notes TEXT,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
