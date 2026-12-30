@@ -75,12 +75,65 @@ final class Database
         $user = getenv('DB_USER') ?: 'root';
         $pass = getenv('DB_PASS') ?: '';
 
+        self::syncLiveDumpIfUpdated($host, $port, $dbName, $user, $pass);
+
         $dsn = "mysql:host={$host};port={$port};dbname={$dbName};charset=utf8mb4";
         return new PDO($dsn, $user, $pass, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
         ]);
+    }
+
+    /**
+     * Automatically imports backend/database/hotel_resort_db_live.sql into MySQL
+     * whenever the SQL dump changes (e.g. after git pull on another PC).
+     */
+    private static function syncLiveDumpIfUpdated(
+        string $host,
+        string $port,
+        string $dbName,
+        string $user,
+        string $pass
+    ): void {
+        $baseDir = dirname(__DIR__);
+        $dumpPath = $baseDir . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR . 'hotel_resort_db_live.sql';
+        if (!is_file($dumpPath)) {
+            return;
+        }
+
+        $currentHash = sha1_file($dumpPath);
+        if ($currentHash === false) {
+            return;
+        }
+
+        $storageDir = $baseDir . DIRECTORY_SEPARATOR . 'storage';
+        if (!is_dir($storageDir)) {
+            mkdir($storageDir, 0775, true);
+        }
+        $hashPath = $storageDir . DIRECTORY_SEPARATOR . '.mysql_sync_hash';
+        $savedHash = is_file($hashPath) ? trim((string) file_get_contents($hashPath)) : '';
+
+        if ($savedHash === $currentHash) {
+            return;
+        }
+
+        $sql = file_get_contents($dumpPath);
+        if ($sql === false || trim($sql) === '') {
+            return;
+        }
+        // Strip UTF-8 BOM if present (e.g. from PowerShell Out-File).
+        $sql = preg_replace('/^\xEF\xBB\xBF/', '', $sql) ?? $sql;
+
+        $bootstrapPdo = new PDO("mysql:host={$host};port={$port};charset=utf8mb4", $user, $pass, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_EMULATE_PREPARES => true,
+        ]);
+        $bootstrapPdo->exec("CREATE DATABASE IF NOT EXISTS `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;");
+        $bootstrapPdo->exec("USE `{$dbName}`;");
+        $bootstrapPdo->exec($sql);
+
+        file_put_contents($hashPath, $currentHash);
     }
 
     /**
