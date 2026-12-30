@@ -116,10 +116,19 @@ final class Database
     }
 
     /**
-     * Ensures Day 19 reservation date-range indexes exist on pre-initialized SQLite databases.
+     * Ensures schema columns and Day 19 reservation date-range indexes exist on pre-initialized SQLite databases.
      */
     private static function ensureSqliteIndexes(PDO $pdo): void
     {
+        $cols = $pdo->query("PRAGMA table_info('rooms')")->fetchAll();
+        $colNames = array_column($cols, 'name');
+        if (!in_array('custom_rate', $colNames, true)) {
+            $pdo->exec('ALTER TABLE rooms ADD COLUMN custom_rate DECIMAL(10, 2);');
+        }
+        if (!in_array('custom_amenities', $colNames, true)) {
+            $pdo->exec('ALTER TABLE rooms ADD COLUMN custom_amenities TEXT;');
+        }
+
         $pdo->exec(<<<SQL
             CREATE INDEX IF NOT EXISTS idx_reservations_dates ON reservations(check_in_date, check_out_date);
             CREATE INDEX IF NOT EXISTS idx_reservations_check_out ON reservations(check_out_date);

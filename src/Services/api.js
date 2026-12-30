@@ -359,6 +359,21 @@ export async function transitionReservationStatus({ bookingReference, action, ma
   return data;
 }
 
+export async function fetchAnalyticsData({ startDate = '', endDate = '' } = {}) {
+  const params = new URLSearchParams();
+  if (startDate) params.set('start_date', startDate);
+  if (endDate) params.set('end_date', endDate);
+  const qs = params.toString();
+  const res = await fetch(`${API_BASE}/analytics.php${qs ? `?${qs}` : ''}`, {
+    headers: { Accept: 'application/json' },
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || `Analytics API failed (${res.status})`);
+  }
+  return data;
+}
+
 export async function toggleHousekeepingStatus(backendRoomId, status = null) {
   const res = await fetch(`${API_BASE}/housekeeping.php`, {
     method: 'POST',
