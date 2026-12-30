@@ -4,7 +4,7 @@ import {
   AMENITIES_SHOWCASE,
   GALLERY_ITEMS,
   SIGNATURE_SANCTUARIES,
-} from '../../data/mockdata';
+} from '../../constants/resortConfig';
 import './Homepage.css';
 
 export default function HomePage({ onSearchRooms, onNavigate, onOpenGalleryItem }) {

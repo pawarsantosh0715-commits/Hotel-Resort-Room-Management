@@ -23,8 +23,8 @@ final class Room
                    rt.name AS room_type_name,
                    rt.code AS room_type_code,
                    rt.description AS room_type_description,
-                   rt.amenities,
-                   rt.base_rate,
+                   COALESCE(r.custom_amenities, rt.amenities) AS amenities,
+                   COALESCE(r.custom_rate, rt.base_rate) AS base_rate,
                    rt.max_occupancy,
                    (
                        SELECT g.first_name || ' ' || g.last_name
@@ -52,14 +52,16 @@ final class Room
     public function create(array $data): int
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO rooms (room_number, room_type_id, floor, status, notes)
-             VALUES (:room_number, :room_type_id, :floor, :status, :notes)'
+            'INSERT INTO rooms (room_number, room_type_id, floor, status, custom_rate, custom_amenities, notes)
+             VALUES (:room_number, :room_type_id, :floor, :status, :custom_rate, :custom_amenities, :notes)'
         );
         $stmt->execute([
             ':room_number' => trim((string) $data['room_number']),
             ':room_type_id' => (int) $data['room_type_id'],
             ':floor' => (int) ($data['floor'] ?? 1),
             ':status' => in_array($data['status'] ?? '', self::VALID_STATUSES, true) ? $data['status'] : 'available',
+            ':custom_rate' => isset($data['custom_rate']) && $data['custom_rate'] !== '' ? (float) $data['custom_rate'] : null,
+            ':custom_amenities' => isset($data['custom_amenities']) ? (string) $data['custom_amenities'] : null,
             ':notes' => trim((string) ($data['notes'] ?? '')),
         ]);
         return (int) $this->db->lastInsertId();
@@ -90,9 +92,9 @@ final class Room
         }
 
         $upd = $this->db->prepare(
-            'UPDATE room_types SET base_rate = :rate, updated_at = CURRENT_TIMESTAMP WHERE id = :rt_id'
+            'UPDATE rooms SET custom_rate = :rate, updated_at = CURRENT_TIMESTAMP WHERE id = :id'
         );
-        $upd->execute([':rate' => round($newRate, 2), ':rt_id' => $roomTypeId]);
+        $upd->execute([':rate' => round($newRate, 2), ':id' => $roomId]);
 
         return $this->findDetails($roomId) ?? [];
     }
@@ -168,8 +170,8 @@ final class Room
                    rt.name AS room_type_name,
                    rt.code AS room_type_code,
                    rt.description AS room_type_description,
-                   rt.amenities,
-                   rt.base_rate,
+                   COALESCE(r.custom_amenities, rt.amenities) AS amenities,
+                   COALESCE(r.custom_rate, rt.base_rate) AS base_rate,
                    rt.max_occupancy
             FROM rooms r
             INNER JOIN room_types rt ON rt.id = r.room_type_id
@@ -197,7 +199,7 @@ final class Room
                     AND res.check_in_date < :check_out
                     AND res.check_out_date > :check_in
               )
-            ORDER BY rt.base_rate ASC, r.floor ASC, r.room_number ASC
+            ORDER BY COALESCE(r.custom_rate, rt.base_rate) ASC, r.floor ASC, r.room_number ASC
         SQL;
 
         $stmt = $this->db->prepare($sql);
@@ -220,6 +222,7 @@ final class Room
             return false;
         }
 
+        $excludeClause = $excludeReservationId !== null ? 'AND res.id != :exclude_id' : '';
         $sql = <<<SQL
             SELECT CASE
                 WHEN r.status = 'maintenance' THEN 0
@@ -228,7 +231,7 @@ final class Room
                     FROM reservations res
                     WHERE res.room_id = r.id
                       AND res.status IN ('pending', 'confirmed', 'checked_in')
-                      AND (:exclude_id IS NULL OR res.id != :exclude_id)
+                      {$excludeClause}
                       AND res.check_in_date < :check_out
                       AND res.check_out_date > :check_in
                 ) THEN 0
@@ -238,13 +241,17 @@ final class Room
             WHERE r.id = :room_id
         SQL;
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([
+        $params = [
             ':room_id' => $roomId,
-            ':exclude_id' => $excludeReservationId,
             ':check_in' => $inDate->format('Y-m-d'),
             ':check_out' => $outDate->format('Y-m-d'),
-        ]);
+        ];
+        if ($excludeReservationId !== null) {
+            $params[':exclude_id'] = $excludeReservationId;
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
         return (bool) $stmt->fetchColumn();
     }
 
@@ -258,9 +265,9 @@ final class Room
                     rt.code AS room_type_code,
                     rt.name AS room_type_name,
                     rt.description AS room_type_description,
-                    rt.base_rate,
+                    COALESCE(r.custom_rate, rt.base_rate) AS base_rate,
                     rt.max_occupancy,
-                    rt.amenities
+                    COALESCE(r.custom_amenities, rt.amenities) AS amenities
              FROM rooms r
              INNER JOIN room_types rt ON rt.id = r.room_type_id
              WHERE r.id = :id'

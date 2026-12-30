@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS rooms (
     room_type_id BIGINT UNSIGNED NOT NULL,
     floor INT NOT NULL DEFAULT 1,
     status ENUM('available', 'occupied', 'cleaning', 'maintenance') NOT NULL DEFAULT 'available',
+    custom_rate DECIMAL(10, 2) NULL,
+    custom_amenities JSON NULL,
     notes TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -116,6 +118,37 @@ CREATE TABLE IF NOT EXISTS room_photos (
     INDEX idx_room_photos_type (room_type_id, sort_order),
     CONSTRAINT fk_room_photos_room_type
         FOREIGN KEY (room_type_id) REFERENCES room_types(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS users (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(120) NOT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,
+    phone VARCHAR(30) NOT NULL DEFAULT '',
+    password_hash VARCHAR(255) NOT NULL,
+    role ENUM('guest', 'admin') NOT NULL DEFAULT 'guest',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_users_email (email)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS folio_charges (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    reservation_id BIGINT UNSIGNED NOT NULL,
+    category ENUM('room_service', 'laundry', 'spa', 'minibar', 'transport', 'other') NOT NULL DEFAULT 'room_service',
+    description VARCHAR(200) NOT NULL,
+    amount DECIMAL(10, 2) NOT NULL,
+    quantity INT UNSIGNED NOT NULL DEFAULT 1,
+    line_total DECIMAL(10, 2) NOT NULL,
+    charged_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_folio_charges_res (reservation_id),
+    CONSTRAINT chk_folio_charges_amount CHECK (amount > 0),
+    CONSTRAINT chk_folio_charges_qty CHECK (quantity > 0),
+    CONSTRAINT chk_folio_charges_total CHECK (line_total > 0),
+    CONSTRAINT fk_folio_charges_reservation
+        FOREIGN KEY (reservation_id) REFERENCES reservations(id)
         ON UPDATE CASCADE
         ON DELETE CASCADE
 ) ENGINE=InnoDB;

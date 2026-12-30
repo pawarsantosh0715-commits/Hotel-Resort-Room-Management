@@ -73,22 +73,32 @@ h1, h2, h3, .font-serif {
 }
 
 /* Buttons */
-.btn-primary {
+.btn-primary,
+.ag-btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
   background: var(--gold);
   color: var(--forest);
-  border: none;
-  padding: 0.75rem 1.5rem;
+  border: 1px solid var(--gold);
+  padding: 0.8rem 1.7rem;
   border-radius: 999px;
+  font-family: inherit;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+  letter-spacing: 0.03em;
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
 }
 
-.btn-primary:hover {
-  background: var(--gold-dark);
-  color: #fff;
-  transform: translateY(-1px);
+.btn-primary:hover,
+.ag-btn-gold:hover {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: var(--gold);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(19, 42, 36, 0.16);
 }
 
 .btn-outline {

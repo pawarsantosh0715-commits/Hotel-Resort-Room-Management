@@ -5,20 +5,23 @@ import BrandLogo from './Brandlogo';
 const NAV_ITEMS = [
   { id: 'home', label: 'Home' },
   { id: 'rooms', label: 'Suites & Villas' },
-  { id: 'booking', label: 'Book Stay' },
-  { id: 'frontdesk', label: 'Front Desk' },
-  { id: 'folio', label: 'Guest Folio' },
-  { id: 'admin', label: 'Admin & KPI' },
+  { id: 'booking', label: 'Book Stay', authOnly: true },
+  { id: 'frontdesk', label: 'Front Desk', authOnly: true },
+  { id: 'folio', label: 'Guest Folio', authOnly: true },
+  { id: 'admin', label: 'Admin & KPI', authOnly: true },
 ];
 
 export default function Navbar({ activePage, onNavigate, currentUser, onLogout }) {
+  const isLoggedIn = Boolean(currentUser);
+  const visibleNavItems = NAV_ITEMS.filter((item) => !item.authOnly || isLoggedIn);
+
   return (
     <header className="ag-navbar-wrap no-print">
       <nav className="ag-navbar">
         <BrandLogo size={30} onClick={() => onNavigate('home')} />
 
         <div className="ag-nav-links">
-          {NAV_ITEMS.map((item) => (
+          {visibleNavItems.map((item) => (
             <button
               key={item.id}
               className={`ag-nav-btn ${activePage === item.id ? 'active' : ''}`}

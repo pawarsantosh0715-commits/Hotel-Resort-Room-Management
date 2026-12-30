@@ -19,6 +19,28 @@ final class RoomBill
 
     public function ensureFolioChargesTable(): void
     {
+        $driver = (string) $this->db->getAttribute(PDO::ATTR_DRIVER_NAME);
+        if ($driver === 'mysql') {
+            $this->db->exec(<<<SQL
+                CREATE TABLE IF NOT EXISTS folio_charges (
+                    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                    reservation_id BIGINT UNSIGNED NOT NULL,
+                    category ENUM('room_service', 'laundry', 'spa', 'minibar', 'transport', 'other') NOT NULL DEFAULT 'room_service',
+                    description VARCHAR(200) NOT NULL,
+                    amount DECIMAL(10, 2) NOT NULL,
+                    quantity INT UNSIGNED NOT NULL DEFAULT 1,
+                    line_total DECIMAL(10, 2) NOT NULL,
+                    charged_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    INDEX idx_folio_charges_res (reservation_id),
+                    CONSTRAINT fk_folio_charges_reservation
+                        FOREIGN KEY (reservation_id) REFERENCES reservations(id)
+                        ON UPDATE CASCADE
+                        ON DELETE CASCADE
+                ) ENGINE=InnoDB;
+            SQL);
+            return;
+        }
+
         $this->db->exec(<<<SQL
             CREATE TABLE IF NOT EXISTS folio_charges (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,

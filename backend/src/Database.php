@@ -21,6 +21,7 @@ final class Database
             return self::$instance;
         }
 
+        self::loadEnv();
         $driver = getenv('DB_DRIVER') ?: 'sqlite';
 
         try {
@@ -81,6 +82,36 @@ final class Database
         $seedSql = file_get_contents($baseDir . DIRECTORY_SEPARATOR . 'seed.sql');
         if ($seedSql !== false) {
             $pdo->exec($seedSql);
+        }
+    }
+
+    /**
+     * Loads key=value pairs from backend/.env if not already set in the process environment.
+     */
+    private static function loadEnv(): void
+    {
+        $envPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . '.env';
+        if (!is_file($envPath)) {
+            return;
+        }
+
+        $lines = file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if ($lines === false) {
+            return;
+        }
+
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+            if ($trimmed === '' || str_starts_with($trimmed, '#') || !str_contains($trimmed, '=')) {
+                continue;
+            }
+            [$key, $value] = explode('=', $trimmed, 2);
+            $key = trim($key);
+            $value = trim($value, " \t\n\r\0\x0B\"'");
+            if ($key !== '' && getenv($key) === false) {
+                putenv("{$key}={$value}");
+                $_ENV[$key] = $value;
+            }
         }
     }
 

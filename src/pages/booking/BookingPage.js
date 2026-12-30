@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { MEAL_PLANS } from '../../data/mockdata';
+import { MEAL_PLANS } from '../../constants/resortConfig';
 import { addDaysIso, getTodayIso } from '../../utils/dates';
 import './BookingPage.css';
 
@@ -268,7 +268,7 @@ export default function BookingPage({
               <label>Email Address</label>
               <input
                 type="email"
-                placeholder="guest@example.com"
+                placeholder="name@domain.com"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 required

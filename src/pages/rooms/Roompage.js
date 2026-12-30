@@ -117,22 +117,15 @@ export default function RoomsPage({
 
               <div className="room-meta-row">
                 <span>Room #{room.number}</span>
-                <span>• {room.bedType}</span>
-                <span>• Max {room.maxOccupancy} Guests</span>
-                <span>• {room.size}</span>
+                <span>· {room.bedType}</span>
+                <span>· {room.maxOccupancy} Guests</span>
+                <span>· {room.size}</span>
               </div>
 
-              <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '0.6rem' }}>
-                {room.description}
+              <p className="room-amenities-line">
+                {room.amenities.slice(0, 3).join(' · ')}
+                {room.amenities.length > 3 ? ` · +${room.amenities.length - 3}` : ''}
               </p>
-
-              <div className="room-amenities-row">
-                {room.amenities.map((a) => (
-                  <span className="amenity-chip" key={a}>
-                    {AMENITY_ICONS[a] || '✦'} {a}
-                  </span>
-                ))}
-              </div>
 
               <div className="room-card-footer">
                 <div className="room-price">

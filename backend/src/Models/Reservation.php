@@ -485,6 +485,7 @@ final class Reservation
         string $checkOut,
         ?int $excludeReservationId = null
     ): array {
+        $excludeClause = $excludeReservationId !== null ? 'AND res.id != :exclude_id' : '';
         $stmt = $this->db->prepare(
             "SELECT res.id, res.booking_reference, res.check_in_date, res.check_out_date, res.status,
                     g.first_name, g.last_name
@@ -492,17 +493,20 @@ final class Reservation
              INNER JOIN guests g ON g.id = res.guest_id
              WHERE res.room_id = :room_id
                AND res.status IN ('pending', 'confirmed', 'checked_in')
-               AND (:exclude_id IS NULL OR res.id != :exclude_id)
+               {$excludeClause}
                AND res.check_in_date < :check_out
                AND res.check_out_date > :check_in
              ORDER BY res.check_in_date ASC"
         );
-        $stmt->execute([
+        $params = [
             ':room_id' => $roomId,
-            ':exclude_id' => $excludeReservationId,
             ':check_in' => $checkIn,
             ':check_out' => $checkOut,
-        ]);
+        ];
+        if ($excludeReservationId !== null) {
+            $params[':exclude_id'] = $excludeReservationId;
+        }
+        $stmt->execute($params);
         return $stmt->fetchAll();
     }
 
