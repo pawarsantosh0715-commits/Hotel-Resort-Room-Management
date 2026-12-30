@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import BrandLogo from '../../components/Brandlogo';
-import { loginUser, registerUser } from '../../services/api';
+import { loginUser, registerUser } from '../../Services/api';
 import './AuthPage.css';
 
 export default function AuthPage({ onAuthSuccess, onNavigate }) {
