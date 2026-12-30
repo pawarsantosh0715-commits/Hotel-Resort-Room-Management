@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchAnalyticsData } from '../../Services/api';
 import { addDaysIso, getTodayIso } from '../../utils/dates';
 import './AdminManagerPage.css';
@@ -15,6 +15,42 @@ const EMPTY_ROOM = {
   status: 'Available',
 };
 
+const RANGE_PRESETS = [
+  { id: '7d', label: '7D', days: 7 },
+  { id: '14d', label: '14D', days: 14 },
+  { id: '30d', label: '30D', days: 30 },
+  { id: '180d', label: '6M', days: 180 },
+];
+
+const MONTH_FORMATTER = new Intl.DateTimeFormat('en-IN', {
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+function formatMonthLabel(yearMonth) {
+  const [year, month] = yearMonth.split('-').map(Number);
+  if (!year || !month) return yearMonth;
+  return MONTH_FORMATTER.format(new Date(Date.UTC(year, month - 1, 1)));
+}
+
+function getOccupancyTone(pct) {
+  if (pct >= 70) return 'high';
+  if (pct >= 40) return 'mid';
+  return 'low';
+}
+
+function formatINR(value) {
+  return `₹${Math.round(Number(value || 0)).toLocaleString('en-IN')}`;
+}
+
+function formatCompactINR(value) {
+  const num = Number(value || 0);
+  if (num >= 100000) return `₹${(num / 100000).toFixed(1)}L`;
+  if (num >= 1000) return `₹${(num / 1000).toFixed(1)}k`;
+  return `₹${Math.round(num)}`;
+}
+
 export default function AdminManagerPage({
   rooms,
   reservations,
@@ -30,6 +66,7 @@ export default function AdminManagerPage({
 
   // Day 18: Occupancy & Revenue Analytics state
   const today = getTodayIso();
+  const [activePreset, setActivePreset] = useState('30d');
   const [dateRange, setDateRange] = useState({
     startDate: addDaysIso(today, -29),
     endDate: today,
@@ -37,6 +74,21 @@ export default function AdminManagerPage({
   const [analytics, setAnalytics] = useState(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(true);
   const [analyticsError, setAnalyticsError] = useState('');
+
+  const loadAnalytics = useCallback((range) => {
+    setAnalyticsLoading(true);
+    setAnalyticsError('');
+    return fetchAnalyticsData(range)
+      .then((data) => {
+        setAnalytics(data);
+      })
+      .catch((err) => {
+        setAnalyticsError(err.message || 'Could not load analytics.');
+      })
+      .finally(() => {
+        setAnalyticsLoading(false);
+      });
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -57,9 +109,57 @@ export default function AdminManagerPage({
     };
   }, [dateRange]);
 
+  const applyPreset = (preset) => {
+    setActivePreset(preset.id);
+    setDateRange({
+      startDate: addDaysIso(today, -(preset.days - 1)),
+      endDate: today,
+    });
+  };
+
   const summary = analytics?.summary || {};
-  const dailySeries = analytics?.daily_occupancy_revpar || [];
-  const categoryRevenue = analytics?.category_revenue || [];
+  const dailySeries = useMemo(
+    () => analytics?.daily_occupancy_revpar || [],
+    [analytics]
+  );
+  const categoryRevenue = useMemo(
+    () => analytics?.category_revenue || [],
+    [analytics]
+  );
+
+  // Aggregate daily series into Monthly Revenue buckets for the Monthly Revenue Chart
+  const monthlySeries = useMemo(() => {
+    const buckets = new Map();
+    for (const day of dailySeries) {
+      const ym = String(day.date || '').slice(0, 7);
+      if (!ym) continue;
+      if (!buckets.has(ym)) {
+        buckets.set(ym, {
+          key: ym,
+          label: formatMonthLabel(ym),
+          days: 0,
+          roomRevenue: 0,
+          occupiedRoomNights: 0,
+          availableRoomNights: 0,
+          revparSum: 0,
+        });
+      }
+      const b = buckets.get(ym);
+      b.days += 1;
+      b.roomRevenue += Number(day.room_revenue || 0);
+      b.occupiedRoomNights += Number(day.occupied_rooms || 0);
+      b.availableRoomNights += Number(day.total_rooms || 0);
+      b.revparSum += Number(day.revpar || 0);
+    }
+    return Array.from(buckets.values()).map((b) => ({
+      ...b,
+      avgOccupancy:
+        b.availableRoomNights > 0
+          ? Math.round((b.occupiedRoomNights * 1000) / b.availableRoomNights) / 10
+          : 0,
+      avgRevpar: b.days > 0 ? Math.round(b.revparSum / b.days) : 0,
+    }));
+  }, [dailySeries]);
 
   const totalRooms = summary.total_rooms ?? rooms.length;
   const occupiedRooms = rooms.filter((r) => r.status === 'Occupied').length;
@@ -70,11 +170,54 @@ export default function AdminManagerPage({
   const revPar = summary.revpar ?? 0;
   const adr = summary.adr ?? 0;
 
-  const maxDailyRevenue = Math.max(1, ...dailySeries.map((d) => Number(d.room_revenue || 0)));
+  const maxMonthlyRevenue = Math.max(1, ...monthlySeries.map((m) => m.roomRevenue));
   const maxCategoryRevenue = Math.max(
     1,
-    ...categoryRevenue.map((c) => Number(c.total_revenue || c.room_revenue || 0))
+    ...categoryRevenue.map((c) => Number(c.total_revenue ?? c.room_revenue ?? 0))
   );
+  const maxDailyRevpar = Math.max(1, ...dailySeries.map((d) => Number(d.revpar || 0)));
+
+  // Peak & average stats for chart headers
+  const peakDay = useMemo(() => {
+    if (dailySeries.length === 0) return null;
+    return dailySeries.reduce(
+      (best, cur) =>
+        Number(cur.occupancy_percentage || 0) > Number(best.occupancy_percentage || 0)
+          ? cur
+          : best,
+      dailySeries[0]
+    );
+  }, [dailySeries]);
+
+  // SVG polyline geometry for RevPAR trend chart
+  const revparChart = useMemo(() => {
+    if (dailySeries.length === 0) return { points: '', areaPath: '', dots: [] };
+    const width = 560;
+    const height = 140;
+    const padX = 16;
+    const padY = 14;
+    const plotW = width - padX * 2;
+    const plotH = height - padY * 2;
+    const stepX = dailySeries.length > 1 ? plotW / (dailySeries.length - 1) : 0;
+
+    const coords = dailySeries.map((d, idx) => {
+      const value = Number(d.revpar || 0);
+      const x = dailySeries.length > 1 ? padX + idx * stepX : width / 2;
+      const y = padY + plotH - (value / maxDailyRevpar) * plotH;
+      return { x, y, value, date: d.date, adr: Number(d.adr || 0), revenue: Number(d.room_revenue || 0) };
+    });
+
+    const points = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+    const baseY = padY + plotH;
+    const areaPath =
+      coords.length > 1
+        ? `M ${coords[0].x.toFixed(1)},${baseY} L ${coords
+          .map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`)
+          .join(' L ')} L ${coords[coords.length - 1].x.toFixed(1)},${baseY} Z`
+        : '';
+
+    return { width, height, points, areaPath, dots: coords };
+  }, [dailySeries, maxDailyRevpar]);
 
   const openAddModal = () => {
     setEditingRoom(null);
@@ -135,35 +278,67 @@ export default function AdminManagerPage({
       </div>
 
       {/* Day 18: Occupancy & Revenue Analytics Dashboard */}
-      <div className="admin-panel" style={{ marginBottom: '1.5rem' }}>
-        <div className="admin-panel-header" style={{ flexWrap: 'wrap', gap: '0.75rem' }}>
+      <div className="admin-panel analytics-panel">
+        <div className="admin-panel-header analytics-header">
           <div>
-            <h3 style={{ margin: 0 }}>Occupancy &amp; Revenue Analytics</h3>
-            <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+            <h3 className="analytics-title">Occupancy &amp; Revenue Analytics</h3>
+            <span className="analytics-subtitle">
               Period: {dateRange.startDate} → {dateRange.endDate}
+              {analytics?.period?.days ? ` (${analytics.period.days} days)` : ''}
+              {analyticsLoading ? ' • Refreshing…' : ''}
             </span>
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
-            <input
-              type="date"
-              value={dateRange.startDate}
-              max={dateRange.endDate}
-              onChange={(e) => setDateRange({ ...dateRange, startDate: e.target.value })}
-              style={{ padding: '0.4rem 0.6rem', borderRadius: '8px', border: '1px solid rgba(20,40,32,0.18)' }}
-            />
-            <span>to</span>
-            <input
-              type="date"
-              value={dateRange.endDate}
-              min={dateRange.startDate}
-              onChange={(e) => setDateRange({ ...dateRange, endDate: e.target.value })}
-              style={{ padding: '0.4rem 0.6rem', borderRadius: '8px', border: '1px solid rgba(20,40,32,0.18)' }}
-            />
+
+          <div className="analytics-controls">
+            <div className="analytics-presets" role="group" aria-label="Quick date range">
+              {RANGE_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  className={`preset-btn ${activePreset === preset.id ? 'is-active' : ''}`}
+                  onClick={() => applyPreset(preset)}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="analytics-date-inputs">
+              <input
+                type="date"
+                aria-label="Analytics start date"
+                value={dateRange.startDate}
+                max={dateRange.endDate}
+                onChange={(e) => {
+                  setActivePreset('custom');
+                  setDateRange({ ...dateRange, startDate: e.target.value });
+                }}
+              />
+              <span>to</span>
+              <input
+                type="date"
+                aria-label="Analytics end date"
+                value={dateRange.endDate}
+                min={dateRange.startDate}
+                onChange={(e) => {
+                  setActivePreset('custom');
+                  setDateRange({ ...dateRange, endDate: e.target.value });
+                }}
+              />
+              <button
+                type="button"
+                className="btn-outline analytics-refresh-btn"
+                disabled={analyticsLoading}
+                onClick={() => loadAnalytics(dateRange)}
+              >
+                Refresh
+              </button>
+            </div>
           </div>
         </div>
 
         {analyticsError && (
-          <div style={{ padding: '0.75rem 1rem', marginBottom: '1rem', borderRadius: '8px', background: '#fee2e2', color: '#991b1b', fontWeight: 600 }}>
+          <div className="analytics-error" role="alert">
             {analyticsError}
           </div>
         )}
@@ -177,60 +352,67 @@ export default function AdminManagerPage({
             </div>
           </div>
           <div className="kpi-card">
-            <div className="kpi-label">Period Revenue</div>
-            <div className="kpi-value">₹{Number(monthlyRevenue).toLocaleString('en-IN')}</div>
-            <div className="kpi-sub">
-              Room ₹{Number(summary.total_room_revenue ?? 0).toLocaleString('en-IN')} • Extras ₹{Number(summary.total_extras_revenue ?? 0).toLocaleString('en-IN')}
-            </div>
-          </div>
-          <div className="kpi-card">
             <div className="kpi-label">RevPAR</div>
-            <div className="kpi-value">₹{Number(revPar).toLocaleString('en-IN')}</div>
+            <div className="kpi-value">{formatINR(revPar)}</div>
             <div className="kpi-sub">Revenue per available room</div>
           </div>
           <div className="kpi-card">
+            <div className="kpi-label">Period Revenue</div>
+            <div className="kpi-value">{formatINR(monthlyRevenue)}</div>
+            <div className="kpi-sub">
+              Room {formatINR(summary.total_room_revenue ?? 0)} • Extras {formatINR(summary.total_extras_revenue ?? 0)}
+            </div>
+          </div>
+          <div className="kpi-card">
             <div className="kpi-label">ADR</div>
-            <div className="kpi-value">₹{Number(adr).toLocaleString('en-IN')}</div>
+            <div className="kpi-value">{formatINR(adr)}</div>
             <div className="kpi-sub">Average daily rate</div>
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem', marginTop: '1.25rem' }}>
-          {/* Daily Revenue & Occupancy Chart */}
-          <div style={{ background: '#f8fafc', borderRadius: '12px', padding: '1rem', border: '1px solid rgba(20,40,32,0.08)' }}>
-            <div style={{ fontWeight: 700, color: 'var(--forest)', marginBottom: '0.75rem', fontSize: '0.95rem' }}>
-              Daily Revenue &amp; Occupancy Trend {analyticsLoading ? '(Loading...)' : ''}
+        <div className="analytics-charts-grid">
+          {/* 1. Daily Occupancy % Chart */}
+          <div className="chart-card">
+            <div className="chart-card-head">
+              <div>
+                <h4>Daily Occupancy %</h4>
+                <p>
+                  {peakDay
+                    ? `Peak: ${peakDay.date} (${peakDay.occupancy_percentage}%)`
+                    : 'Percentage of operational rooms occupied each day'}
+                </p>
+              </div>
+              <div className="chart-legend">
+                <span className="legend-dot is-high" /> 70%+
+                <span className="legend-dot is-mid" /> 40–69%
+                <span className="legend-dot is-low" /> &lt;40%
+              </div>
             </div>
             {dailySeries.length === 0 ? (
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>No daily data for this range.</p>
+              <p className="chart-empty">No daily occupancy data for this range.</p>
             ) : (
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: '4px', height: '160px', paddingTop: '1rem', overflowX: 'auto' }}>
+              <div className="occ-bars-wrap">
                 {dailySeries.map((day) => {
-                  const rev = Number(day.room_revenue || 0);
-                  const heightPct = Math.max(4, Math.round((rev / maxDailyRevenue) * 100));
-                  const occ = Number(day.occupancy_percentage || 0);
+                  const occ = Math.min(100, Math.max(0, Number(day.occupancy_percentage || 0)));
+                  const tone = getOccupancyTone(occ);
                   return (
                     <div
                       key={day.date}
-                      title={`${day.date}: ₹${rev.toLocaleString('en-IN')} • ${occ}% occupancy`}
-                      style={{ flex: '1 0 14px', display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end' }}
+                      className="occ-bar-col"
+                      title={`${day.date}: ${occ}% (${day.occupied_rooms}/${day.total_rooms} rooms) • RevPAR ${formatINR(day.revpar)}`}
                     >
-                      <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', marginBottom: '2px' }}>
-                        {occ > 0 ? `${Math.round(occ)}%` : ''}
+                      <span className="occ-bar-val">
+                        {dailySeries.length <= 16 && occ > 0 ? `${Math.round(occ)}%` : ''}
+                      </span>
+                      <div className="occ-bar-track">
+                        <div
+                          className={`occ-bar-fill is-${tone}`}
+                          style={{ height: `${Math.max(occ > 0 ? 6 : 2, occ)}%` }}
+                        />
                       </div>
-                      <div
-                        style={{
-                          width: '100%',
-                          maxWidth: '22px',
-                          height: `${heightPct}%`,
-                          background: rev > 0 ? 'var(--forest)' : 'rgba(20,40,32,0.14)',
-                          borderRadius: '4px 4px 0 0',
-                          transition: 'height 0.25s ease',
-                        }}
-                      />
-                      <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-                        {day.date.slice(8)}
-                      </div>
+                      <span className="occ-bar-label">
+                        {dailySeries.length <= 31 ? day.date.slice(8) : ''}
+                      </span>
                     </div>
                   );
                 })}
@@ -238,26 +420,124 @@ export default function AdminManagerPage({
             )}
           </div>
 
-          {/* Category-Wise Revenue Chart */}
-          <div style={{ background: '#f8fafc', borderRadius: '12px', padding: '1rem', border: '1px solid rgba(20,40,32,0.08)' }}>
-            <div style={{ fontWeight: 700, color: 'var(--forest)', marginBottom: '0.75rem', fontSize: '0.95rem' }}>
-              Revenue by Room Category
+          {/* 2. Daily RevPAR Trend Chart (SVG Line/Area) */}
+          <div className="chart-card">
+            <div className="chart-card-head">
+              <div>
+                <h4>Daily RevPAR Trend</h4>
+                <p>Peak: {formatINR(maxDailyRevpar)} • Period Avg: {formatINR(revPar)}</p>
+              </div>
+            </div>
+            {dailySeries.length === 0 ? (
+              <p className="chart-empty">No RevPAR data for this range.</p>
+            ) : (
+              <div className="svg-chart-wrap">
+                <svg
+                  viewBox={`0 0 ${revparChart.width} ${revparChart.height}`}
+                  className="revpar-svg"
+                  role="img"
+                  aria-label="Daily RevPAR trend chart"
+                >
+                  {revparChart.areaPath && (
+                    <path d={revparChart.areaPath} className="revpar-area" />
+                  )}
+                  {revparChart.points && (
+                    <polyline points={revparChart.points} className="revpar-line" />
+                  )}
+                  {revparChart.dots.map((dot) => (
+                    <circle key={dot.date} cx={dot.x} cy={dot.y} r={dailySeries.length <= 31 ? 3.5 : 2} className="revpar-dot">
+                      <title>
+                        {`${dot.date} • RevPAR ${formatINR(dot.value)} • ADR ${formatINR(dot.adr)} • Room Rev ${formatINR(dot.revenue)}`}
+                      </title>
+                    </circle>
+                  ))}
+                </svg>
+                <div className="svg-axis-labels">
+                  <span>{dateRange.startDate}</span>
+                  <span>{dateRange.endDate}</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 3. Monthly Revenue Chart */}
+          <div className="chart-card">
+            <div className="chart-card-head">
+              <div>
+                <h4>Monthly Revenue</h4>
+                <p>Room revenue aggregated by month for the selected period</p>
+              </div>
+            </div>
+            {monthlySeries.length === 0 ? (
+              <p className="chart-empty">No monthly revenue data available.</p>
+            ) : (
+              <div className="monthly-bars">
+                {monthlySeries.map((month) => {
+                  const pct = Math.max(4, Math.round((month.roomRevenue / maxMonthlyRevenue) * 100));
+                  return (
+                    <div
+                      key={month.key}
+                      className="monthly-bar-col"
+                      title={`${month.label}: ${formatINR(month.roomRevenue)} • Avg Occ ${month.avgOccupancy}% • Avg RevPAR ${formatINR(month.avgRevpar)}`}
+                    >
+                      <span className="monthly-bar-amount">{formatCompactINR(month.roomRevenue)}</span>
+                      <div className="monthly-bar-track">
+                        <div className="monthly-bar-fill" style={{ height: `${pct}%` }} />
+                      </div>
+                      <span className="monthly-bar-label">{month.label}</span>
+                      <span className="monthly-bar-meta">{month.avgOccupancy}% occ</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* 4. Revenue by Room Category Chart (fixed backend field names) */}
+          <div className="chart-card">
+            <div className="chart-card-head">
+              <div>
+                <h4>Revenue by Room Category</h4>
+                <p>Combined room + extras revenue with occupancy &amp; RevPAR</p>
+              </div>
             </div>
             {categoryRevenue.length === 0 ? (
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>No category revenue recorded.</p>
+              <p className="chart-empty">No category revenue recorded.</p>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+              <div className="category-bars">
                 {categoryRevenue.map((cat) => {
-                  const val = Number(cat.total_revenue || cat.room_revenue || 0);
-                  const pct = Math.max(4, Math.round((val / maxCategoryRevenue) * 100));
+                  const key = cat.category_code || cat.room_type_code || cat.category_name;
+                  const name = cat.category_name || cat.room_type_name || 'Unknown';
+                  const totalVal = Number(cat.total_revenue ?? cat.room_revenue ?? 0);
+                  const roomVal = Number(cat.room_revenue ?? 0);
+                  const extrasVal = Number(cat.extras_revenue ?? 0);
+                  const totalPct = Math.max(totalVal > 0 ? 4 : 0, Math.round((totalVal / maxCategoryRevenue) * 100));
+                  const roomShare = totalVal > 0 ? Math.round((roomVal / totalVal) * 100) : 100;
+
                   return (
-                    <div key={cat.room_type_code || cat.room_type_name}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '0.25rem' }}>
-                        <strong>{cat.room_type_name}</strong>
-                        <span>₹{val.toLocaleString('en-IN')}</span>
+                    <div key={key} className="category-bar-item">
+                      <div className="category-bar-meta">
+                        <strong>{name}</strong>
+                        <span>{formatINR(totalVal)}</span>
                       </div>
-                      <div style={{ width: '100%', height: '8px', background: 'rgba(20,40,32,0.1)', borderRadius: '999px', overflow: 'hidden' }}>
-                        <div style={{ width: `${pct}%`, height: '100%', background: 'var(--gold-dark)', borderRadius: '999px' }} />
+                      <div className="category-bar-track">
+                        <div className="category-bar-fill-wrap" style={{ width: `${totalPct}%` }}>
+                          <div
+                            className="category-bar-room"
+                            style={{ width: `${roomShare}%` }}
+                            title={`Room revenue: ${formatINR(roomVal)}`}
+                          />
+                          {extrasVal > 0 && (
+                            <div
+                              className="category-bar-extras"
+                              style={{ width: `${100 - roomShare}%` }}
+                              title={`Extras revenue: ${formatINR(extrasVal)}`}
+                            />
+                          )}
+                        </div>
+                      </div>
+                      <div className="category-bar-sub">
+                        {cat.room_nights_sold ?? 0} nights • {cat.occupancy_percentage ?? 0}% occ • RevPAR {formatINR(cat.revpar ?? 0)}
                       </div>
                     </div>
                   );

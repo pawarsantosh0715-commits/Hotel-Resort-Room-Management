@@ -1,7 +1,7 @@
-const DEFAULT_API_BASE =
-  window.location.port === '8080'
-    ? '/Hotel-Resort-Room-Management/backend/public/api'
-    : 'http://localhost:8080/Hotel-Resort-Room-Management/backend/public/api';
+const isServedFromXampp = window.location.pathname.includes('/Hotel-Resort-Room-Management');
+const DEFAULT_API_BASE = isServedFromXampp
+  ? '/Hotel-Resort-Room-Management/backend/public/api'
+  : 'http://localhost:8080/Hotel-Resort-Room-Management/backend/public/api';
 
 export const API_BASE = process.env.REACT_APP_API_URL || DEFAULT_API_BASE;
 
