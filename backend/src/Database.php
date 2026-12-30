@@ -22,22 +22,22 @@ final class Database
         }
 
         self::loadEnv();
-        $driver = getenv('DB_DRIVER') ?: 'sqlite';
+        $driver = getenv('DB_DRIVER');
+
+        if ($driver === false || $driver === '') {
+            // Auto-detect XAMPP MySQL (hotel_resort_db) when .env is absent; fall back to SQLite.
+            try {
+                $pdo = self::connectMysql();
+                self::$instance = $pdo;
+                return $pdo;
+            } catch (PDOException) {
+                $driver = 'sqlite';
+            }
+        }
 
         try {
             if ($driver === 'mysql') {
-                $host = getenv('DB_HOST') ?: '127.0.0.1';
-                $port = getenv('DB_PORT') ?: '3306';
-                $dbName = getenv('DB_NAME') ?: 'hotel_resort_db';
-                $user = getenv('DB_USER') ?: 'root';
-                $pass = getenv('DB_PASS') ?: '';
-
-                $dsn = "mysql:host={$host};port={$port};dbname={$dbName};charset=utf8mb4";
-                $pdo = new PDO($dsn, $user, $pass, [
-                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                    PDO::ATTR_EMULATE_PREPARES => false,
-                ]);
+                $pdo = self::connectMysql();
             } else {
                 $storageDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'storage';
                 if (!is_dir($storageDir)) {
@@ -65,6 +65,22 @@ final class Database
         } catch (PDOException $e) {
             throw new RuntimeException('Database connection failed: ' . $e->getMessage(), 0, $e);
         }
+    }
+
+    private static function connectMysql(): PDO
+    {
+        $host = getenv('DB_HOST') ?: '127.0.0.1';
+        $port = getenv('DB_PORT') ?: '3306';
+        $dbName = getenv('DB_NAME') ?: 'hotel_resort_db';
+        $user = getenv('DB_USER') ?: 'root';
+        $pass = getenv('DB_PASS') ?: '';
+
+        $dsn = "mysql:host={$host};port={$port};dbname={$dbName};charset=utf8mb4";
+        return new PDO($dsn, $user, $pass, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+        ]);
     }
 
     /**
