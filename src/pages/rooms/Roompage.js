@@ -1,14 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import './Roompage.css';
 
-const AMENITY_ICONS = {
-  'Wi-Fi': '⌘',
-  AC: '❄',
-  Pool: '∞',
-  'Private Pool': '∞',
-  Breakfast: '◈',
-};
-
 export default function RoomsPage({
   rooms,
   initialFilter,
