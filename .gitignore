@@ -15,6 +15,7 @@
 .DS_Store
 backend/.env
 backend/backups/
+backend/storage/.mysql_sync_hash
 .env.local
 .env.development.local
 .env.test.local

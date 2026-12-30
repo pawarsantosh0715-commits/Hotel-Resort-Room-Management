@@ -45,7 +45,7 @@ CREATE TABLE `folio_charges` (
   CONSTRAINT `chk_folio_charges_amount` CHECK (`amount` > 0),
   CONSTRAINT `chk_folio_charges_qty` CHECK (`quantity` > 0),
   CONSTRAINT `chk_folio_charges_total` CHECK (`line_total` > 0)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -78,7 +78,7 @@ CREATE TABLE `guests` (
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `email` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -122,7 +122,7 @@ CREATE TABLE `reservations` (
   CONSTRAINT `fk_reservations_room` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON UPDATE CASCADE,
   CONSTRAINT `chk_reservations_dates` CHECK (`check_out_date` > `check_in_date`),
   CONSTRAINT `chk_reservations_guests` CHECK (`num_guests` > 0)
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -164,7 +164,7 @@ CREATE TABLE `room_bills` (
   UNIQUE KEY `bill_number` (`bill_number`),
   KEY `idx_room_bills_status` (`payment_status`),
   CONSTRAINT `fk_room_bills_reservation` FOREIGN KEY (`reservation_id`) REFERENCES `reservations` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -273,7 +273,7 @@ CREATE TABLE `rooms` (
 
 LOCK TABLES `rooms` WRITE;
 /*!40000 ALTER TABLE `rooms` DISABLE KEYS */;
-INSERT INTO `rooms` VALUES (1,'101',1,1,'available',6900.00,'[\"Wi-Fi\", \"Air Conditioning\", \"Courtyard Access\", \"Tea & Coffee Maker\"]','Near lobby courtyard','2026-12-30 06:52:37','2026-12-30 06:52:37'),(2,'102',1,1,'occupied',7400.00,'[\"Wi-Fi\", \"Air Conditioning\", \"Garden Balcony\", \"Pillow Menu\", \"Mini Bar\"]','Guest prefers extra pillows','2026-12-30 06:52:37','2026-12-30 06:52:37'),(3,'103',1,1,'maintenance',7200.00,'[\"Wi-Fi\", \"Air Conditioning\", \"Garden View\", \"Work Desk\"]','AC filter replacement scheduled','2026-12-30 06:52:37','2026-12-30 06:52:37'),(4,'104',1,1,'available',7800.00,'[\"Wi-Fi\", \"Air Conditioning\", \"Sunrise Balcony\", \"Mini Bar\", \"Rain Shower\"]','Standard Garden - East wing','2026-12-30 06:52:37','2026-12-30 06:52:37'),(5,'105',1,1,'occupied',8200.00,'[\"Wi-Fi\", \"Air Conditioning\", \"Corner Balcony\", \"Daybed\", \"Mini Bar\"]','Standard Garden - Quiet corner','2026-12-30 06:52:37','2026-12-30 06:52:37'),(6,'106',1,1,'available',8900.00,'[\"Wi-Fi\", \"Air Conditioning\", \"Poolside Patio\", \"Mini Bar\", \"Espresso Machine\"]','Standard Garden - Poolside path','2026-12-30 06:52:37','2026-12-30 06:52:37'),(7,'201',2,2,'available',13500.00,'[\"Wi-Fi\", \"Corner Ocean Panorama\", \"King Bed\", \"Rain Shower\", \"Espresso Machine\"]','Corner ocean view','2026-12-30 06:52:37','2026-12-30 06:52:37'),(8,'202',2,2,'cleaning',11800.00,'[\"Wi-Fi\", \"Ocean View\", \"King Bed\", \"Rain Shower\", \"Mini Bar\"]','Checkout completed at 10:30','2026-12-30 06:52:37','2026-12-30 06:52:37'),(9,'203',2,2,'occupied',12900.00,'[\"Wi-Fi\", \"Sunset Ocean View\", \"King Bed\", \"Private Terrace\", \"Espresso Machine\"]','Deluxe Ocean View - Sunset facing','2026-12-30 06:52:37','2026-12-30 06:52:37'),(10,'204',2,2,'available',14200.00,'[\"Wi-Fi\", \"Ocean View\", \"King Bed\", \"Soaking Tub\", \"Espresso Machine\", \"Lounge Seating\"]','Deluxe Ocean View - King suite','2026-12-30 06:52:37','2026-12-30 06:52:37'),(11,'205',2,2,'occupied',13200.00,'[\"Wi-Fi\", \"Elevated Ocean View\", \"King Bed\", \"Upper Terrace\", \"Rain Shower\"]','Deluxe Ocean View - Upper terrace','2026-12-30 06:52:37','2026-12-30 06:52:37'),(12,'206',2,2,'available',12400.00,'[\"Wi-Fi\", \"Ocean View\", \"King Bed\", \"Connecting Door\", \"Smart TV\"]','Deluxe Ocean View - Connecting door','2026-12-30 06:52:37','2026-12-30 06:52:37'),(13,'301',3,3,'occupied',24500.00,'[\"Wi-Fi\", \"Direct Beach Access\", \"Living Room\", \"Deep Soaking Tub\", \"Butler Service\", \"Private Cabana\"]','Honeymoon setup','2026-12-30 06:52:37','2026-12-30 06:52:37'),(14,'302',5,3,'occupied',18500.00,'[\"Wi-Fi\", \"Executive Lounge Access\", \"King Bed\", \"Corner Living Area\", \"Private Bar\", \"Espresso Machine\"]','Executive Suite - VIP corner','2026-12-30 06:52:37','2026-12-30 06:52:37'),(15,'303',5,3,'available',16200.00,'[\"Wi-Fi\", \"Executive Lounge Access\", \"King Bed\", \"Workspace\", \"Rain Shower\"]','Executive Suite - Lounge proximity','2026-12-30 06:52:37','2026-12-30 06:52:37'),(16,'304',5,3,'occupied',17400.00,'[\"Wi-Fi\", \"Executive Lounge Access\", \"King Bed\", \"Ergonomic Studio\", \"Espresso Machine\", \"Meeting Nook\"]','Executive Suite - Business traveler','2026-12-30 06:52:37','2026-12-30 06:52:37'),(17,'305',5,3,'available',19800.00,'[\"Wi-Fi\", \"Executive Lounge Access\", \"King Bed\", \"Panoramic Terrace\", \"Soaking Tub\", \"Butler Service\"]','Executive Suite - Panoramic terrace','2026-12-30 06:52:37','2026-12-30 06:52:37'),(18,'401',4,4,'available',38500.00,'[\"Wi-Fi\", \"Private Heated Pool\", \"2 Bedrooms\", \"Private Chef Option\", \"Ocean Panorama\", \"Chauffeur Transfer\"]','Pool heated to 29C','2026-12-30 06:52:37','2026-12-30 07:15:15');
+INSERT INTO `rooms` VALUES (1,'101',1,1,'available',6900.00,'[\"Wi-Fi\", \"Air Conditioning\", \"Courtyard Access\", \"Tea & Coffee Maker\"]','Near lobby courtyard','2026-12-30 06:52:37','2026-12-30 06:52:37'),(2,'102',1,1,'occupied',7400.00,'[\"Wi-Fi\", \"Air Conditioning\", \"Garden Balcony\", \"Pillow Menu\", \"Mini Bar\"]','Guest prefers extra pillows','2026-12-30 06:52:37','2026-12-30 06:52:37'),(3,'103',1,1,'maintenance',7200.00,'[\"Wi-Fi\", \"Air Conditioning\", \"Garden View\", \"Work Desk\"]','AC filter replacement scheduled','2026-12-30 06:52:37','2026-12-30 06:52:37'),(4,'104',1,1,'available',7800.00,'[\"Wi-Fi\", \"Air Conditioning\", \"Sunrise Balcony\", \"Mini Bar\", \"Rain Shower\"]','Standard Garden - East wing','2026-12-30 06:52:37','2026-12-30 06:52:37'),(5,'105',1,1,'occupied',8200.00,'[\"Wi-Fi\", \"Air Conditioning\", \"Corner Balcony\", \"Daybed\", \"Mini Bar\"]','Standard Garden - Quiet corner','2026-12-30 06:52:37','2026-12-30 06:52:37'),(6,'106',1,1,'available',8900.00,'[\"Wi-Fi\", \"Air Conditioning\", \"Poolside Patio\", \"Mini Bar\", \"Espresso Machine\"]','Standard Garden - Poolside path','2026-12-30 06:52:37','2026-12-30 06:52:37'),(7,'201',2,2,'available',13500.00,'[\"Wi-Fi\", \"Corner Ocean Panorama\", \"King Bed\", \"Rain Shower\", \"Espresso Machine\"]','Corner ocean view','2026-12-30 06:52:37','2026-12-30 06:52:37'),(8,'202',2,2,'cleaning',11800.00,'[\"Wi-Fi\", \"Ocean View\", \"King Bed\", \"Rain Shower\", \"Mini Bar\"]','Checkout completed at 10:30','2026-12-30 06:52:37','2026-12-30 06:52:37'),(9,'203',2,2,'occupied',12900.00,'[\"Wi-Fi\", \"Sunset Ocean View\", \"King Bed\", \"Private Terrace\", \"Espresso Machine\"]','Deluxe Ocean View - Sunset facing','2026-12-30 06:52:37','2026-12-30 06:52:37'),(10,'204',2,2,'available',14200.00,'[\"Wi-Fi\", \"Ocean View\", \"King Bed\", \"Soaking Tub\", \"Espresso Machine\", \"Lounge Seating\"]','Deluxe Ocean View - King suite','2026-12-30 06:52:37','2026-12-30 06:52:37'),(11,'205',2,2,'occupied',13200.00,'[\"Wi-Fi\", \"Elevated Ocean View\", \"King Bed\", \"Upper Terrace\", \"Rain Shower\"]','Deluxe Ocean View - Upper terrace','2026-12-30 06:52:37','2026-12-30 06:52:37'),(12,'206',2,2,'available',12400.00,'[\"Wi-Fi\", \"Ocean View\", \"King Bed\", \"Connecting Door\", \"Smart TV\"]','Deluxe Ocean View - Connecting door','2026-12-30 06:52:37','2026-12-30 06:52:37'),(13,'301',3,3,'occupied',24500.00,'[\"Wi-Fi\", \"Direct Beach Access\", \"Living Room\", \"Deep Soaking Tub\", \"Butler Service\", \"Private Cabana\"]','Honeymoon setup','2026-12-30 06:52:37','2026-12-30 06:52:37'),(14,'302',5,3,'occupied',18500.00,'[\"Wi-Fi\", \"Executive Lounge Access\", \"King Bed\", \"Corner Living Area\", \"Private Bar\", \"Espresso Machine\"]','Executive Suite - VIP corner','2026-12-30 06:52:37','2026-12-30 06:52:37'),(15,'303',5,3,'available',16200.00,'[\"Wi-Fi\", \"Executive Lounge Access\", \"King Bed\", \"Workspace\", \"Rain Shower\"]','Executive Suite - Lounge proximity','2026-12-30 06:52:37','2026-12-30 06:52:37'),(16,'304',5,3,'occupied',17400.00,'[\"Wi-Fi\", \"Executive Lounge Access\", \"King Bed\", \"Ergonomic Studio\", \"Espresso Machine\", \"Meeting Nook\"]','Executive Suite - Business traveler','2026-12-30 06:52:37','2026-12-30 06:52:37'),(17,'305',5,3,'available',19800.00,'[\"Wi-Fi\", \"Executive Lounge Access\", \"King Bed\", \"Panoramic Terrace\", \"Soaking Tub\", \"Butler Service\"]','Executive Suite - Panoramic terrace','2026-12-30 06:52:37','2026-12-30 06:52:37'),(18,'401',4,4,'available',38500.00,'[\"Wi-Fi\", \"Private Heated Pool\", \"2 Bedrooms\", \"Private Chef Option\", \"Ocean Panorama\", \"Chauffeur Transfer\"]','Pool heated to 29C','2026-12-30 06:52:37','2026-12-30 07:43:22');
 /*!40000 ALTER TABLE `rooms` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -326,4 +326,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-30 13:07:03
+-- Dump completed on 2026-12-30 13:14:10
