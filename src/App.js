@@ -27,6 +27,8 @@ import AuthPage from './pages/auth/AuthPage';
 import ProfilePage from './pages/profile/ProfilePage';
 import AboutPage from './pages/about/AboutPage';
 import ContactPage from './pages/contact/ContactPage';
+import WelcomeAudio from './pages/welcome/WelcomeAudio';
+
 
 const VALID_PAGES = new Set([
   'home',
@@ -89,6 +91,7 @@ export default function App() {
   });
 
   const isLoggedIn = Boolean(currentUser);
+  const isAdmin = currentUser?.role === 'admin';
 
   const navigateTo = (page) => {
     let nextPage = VALID_PAGES.has(page) ? page : 'home';
@@ -198,9 +201,12 @@ export default function App() {
       // ignore storage errors
     }
     setShowPreloader(true);
-    setActivePage('home');
-    if (window.location.hash !== '#home') {
-      window.location.hash = 'home';
+
+    // If an admin logs in while trying to access Admin & KPI, go straight to admin
+    const targetPage = user?.role === 'admin' && activePage === 'admin' ? 'admin' : 'home';
+    setActivePage(targetPage);
+    if (window.location.hash !== `#${targetPage}`) {
+      window.location.hash = targetPage;
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -270,9 +276,11 @@ export default function App() {
     navigateTo('gallery-detail');
   };
 
-  return (
-    <div className="ag-app">
-      {showPreloader && <Preloader onFinish={handlePreloaderFinish} />}
+return (
+  <div className="ag-app">
+    {showPreloader && <Preloader onFinish={handlePreloaderFinish} />}
+    <WelcomeAudio />
+   
 
       <Navbar
         activePage={activePage}
@@ -357,7 +365,7 @@ export default function App() {
           />
         )}
 
-        {activePage === 'admin' && isLoggedIn && (
+        {activePage === 'admin' && isAdmin && (
           <AdminManagerPage
             rooms={rooms}
             reservations={reservations}
@@ -366,7 +374,7 @@ export default function App() {
             onToggleHousekeeping={handleToggleHousekeeping}
           />
         )}
-        {activePage === 'admin' && !isLoggedIn && (
+        {activePage === 'admin' && !isAdmin && (
           <AuthPage
             onAuthSuccess={handleAuthSuccess}
             onNavigate={navigateTo}
