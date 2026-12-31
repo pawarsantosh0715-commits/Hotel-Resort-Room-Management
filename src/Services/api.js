@@ -176,11 +176,17 @@ export async function updateBackendRoomStatus(backendRoomId, statusLabel) {
   return res.json();
 }
 
-export async function loginUser({ email, password, role }) {
+export async function loginUser({ username, email, password, role }) {
   const res = await fetch(`${API_BASE}/auth.php`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ action: 'login', email, password, role }),
+    body: JSON.stringify({
+      action: 'login',
+      username: username || email,
+      email: email || username,
+      password,
+      role,
+    }),
   });
   const data = await res.json();
   if (!res.ok) {
@@ -188,7 +194,6 @@ export async function loginUser({ email, password, role }) {
   }
   return data.user;
 }
-
 export async function registerUser({ name, email, phone, password, role }) {
   const res = await fetch(`${API_BASE}/auth.php`, {
     method: 'POST',
@@ -217,6 +222,8 @@ export async function createBackendReservation(reservation) {
       num_guests: reservation.guests,
       meal_plan: reservation.mealPlan,
       special_requests: reservation.requests || '',
+      payment_method: reservation.paymentMethod || 'Pay at Resort',
+      payment_status: reservation.paymentStatus || 'unpaid',
     }),
   });
   const data = await res.json();

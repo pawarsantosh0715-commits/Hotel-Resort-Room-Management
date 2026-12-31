@@ -6,10 +6,82 @@ export const MEAL_PLANS = [
 ];
 
 export const AMENITIES_SHOWCASE = [
-  { icon: '🌊', title: 'Private Cliffside Infinity Pool', desc: 'Heated saltwater pool overlooking the Arabian Sea horizon.' },
-  { icon: '🧖', title: 'Aurelia Holistic Spa', desc: 'Ayurvedic therapies, hydrotherapy suites, and sunset sound baths.' },
-  { icon: '🍽️', title: 'Coastal Fine Dining', desc: 'Chef-curated seafood, wood-fired specialties, and sommelier cellar.' },
-  { icon: '🛎️', title: '24/7 Butler & Concierge', desc: 'Seamless airport transfers, private yacht charters, and in-villa dining.' },
+  {
+    id: 'infinity-pool',
+    icon: '🌊',
+    title: 'Private Cliffside Infinity Pool',
+    subtitle: 'Heated Saltwater Horizon Pool',
+    desc: 'Heated saltwater pool overlooking the Arabian Sea horizon.',
+    fullDesc:
+      'Suspended along the edge of our limestone cliff, the heated saltwater infinity pool offers uninterrupted ocean views, private shaded cabanas, underwater loungers, and dedicated poolside refreshment service from sunrise to starlight.',
+    image:
+      'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=900&q=80',
+    timings: '6:30 AM – 10:00 PM',
+    location: 'Main Cliffside Terrace, Level 1',
+    highlights: [
+      'Heated Saltwater Pool',
+      'Private Cabanas',
+      'Poolside Mocktail Bar',
+      'Towel & Sunscreen Service',
+    ],
+  },
+  {
+    id: 'holistic-spa',
+    icon: '🧖',
+    title: 'Aurelia Holistic Spa',
+    subtitle: 'Wellness & Ayurvedic Sanctuary',
+    desc: 'Ayurvedic therapies, hydrotherapy suites, and sunset sound baths.',
+    fullDesc:
+      'Inspired by ancient coastal healing rituals, our tranquil spa features ocean-breeze treatment pavilions, warm herbal oil therapies, hydrotherapy plunge pools, steam rooms, and daily guided sunset sound baths.',
+    image:
+      'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?auto=format&fit=crop&w=900&q=80',
+    timings: '8:00 AM – 9:00 PM',
+    location: 'Botanical Courtyard Wing',
+    highlights: [
+      'Ayurvedic Therapies',
+      'Hydrotherapy Suites',
+      'Couple Spa Pavilions',
+      'Sunset Sound Baths',
+    ],
+  },
+  {
+    id: 'fine-dining',
+    icon: '🍽️',
+    title: 'Coastal Fine Dining',
+    subtitle: 'Oceanfront Culinary Experience',
+    desc: 'Chef-curated seafood, wood-fired specialties, and sommelier cellar.',
+    fullDesc:
+      'Savor fresh line-caught coastal delicacies, artisanal wood-fired plates, and organic estate produce under lantern-lit skies. Our resident sommelier pairs every tasting menu with rare international and local vintages.',
+    image:
+      'https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=900&q=80',
+    timings: '7:00 AM – 11:30 PM',
+    location: 'Oceanfront Pavilion',
+    highlights: [
+      'Chef Tasting Menu',
+      'Wood-Fired Grill',
+      'Private Beach Dining',
+      'Sommelier Wine Cellar',
+    ],
+  },
+  {
+    id: 'butler-concierge',
+    icon: '🛎️',
+    title: '24/7 Butler & Concierge',
+    subtitle: 'Bespoke Personal Hospitality',
+    desc: 'Seamless airport transfers, private yacht charters, and in-villa dining.',
+    fullDesc:
+      'From the moment you arrive, your dedicated butler curates every detail of your stay—arranging luxury chauffeur transfers, private sunset yacht excursions, in-villa floating breakfasts, and personalized itinerary planning.',
+    image:
+      'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80',
+    timings: 'Available 24 Hours',
+    location: 'Grand Lobby & In-Villa Desk',
+    highlights: [
+      'Airport Transfers',
+      'Private Yacht Charters',
+      'In-Villa Dining',
+      'Custom Excursions',
+    ],
+  },
 ];
 
 export const SIGNATURE_SANCTUARIES = [

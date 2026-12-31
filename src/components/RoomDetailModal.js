@@ -131,9 +131,11 @@ export default function RoomDetailModal({ room, onClose, onBookWithPlan }) {
                   {plan.name}
                 </div>
                 <ul>
-                  {plan.perks.map((perk, idx) => (
-                    <li key={idx}>• {perk}</li>
-                  ))}
+                  {Array.isArray(plan.perks) && plan.perks.length > 0 ? (
+                    plan.perks.map((perk, idx) => <li key={idx}>• {perk}</li>)
+                  ) : (
+                    <li>• {plan.desc}</li>
+                  )}
                 </ul>
               </div>
             ))}

@@ -9,6 +9,13 @@ const EXTRAS_OPTIONS = [
   { id: 'dinner', label: 'Beachfront Candlelight', price: 2500 },
 ];
 
+const PAYMENT_METHODS = [
+  { id: 'upi', label: 'UPI (GPay / PhonePe / Paytm)', desc: 'Instant verification' },
+  { id: 'card', label: 'Credit / Debit Card', desc: 'Visa, Mastercard, RuPay' },
+  { id: 'netbanking', label: 'Net Banking', desc: 'All major Indian banks' },
+  { id: 'resort', label: 'Pay at Resort', desc: 'Pay during check-in' },
+];
+
 export default function BookingPage({
   rooms,
   preselectedRoom,
@@ -48,6 +55,14 @@ export default function BookingPage({
   const [bookingError, setBookingError] = useState('');
   const [confirmedSlip, setConfirmedSlip] = useState(null);
 
+  // Payment step state
+  const [showPayment, setShowPayment] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('upi');
+  const [upiId, setUpiId] = useState('');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardExpiry, setCardExpiry] = useState('');
+  const [cardCvv, setCardCvv] = useState('');
+
   const selectedRoom = rooms.find((r) => r.id === form.roomId) || rooms[0];
   const selectedMeal = MEAL_PLANS.find((m) => m.code === form.mealPlan) || MEAL_PLANS[0];
 
@@ -81,10 +96,24 @@ export default function BookingPage({
     );
   };
 
-  const handleSubmit = async (e) => {
+  // Step 1: Go to payment screen instead of confirming immediately
+  const handleProceedToPayment = (e) => {
+    e.preventDefault();
+    setBookingError('');
+    setShowPayment(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Step 2: Complete payment & confirm booking in backend
+  const handleCompletePayment = async (e) => {
     e.preventDefault();
     setBookingError('');
     setSubmitting(true);
+
+    const paymentLabel =
+      PAYMENT_METHODS.find((m) => m.id === paymentMethod)?.label || 'UPI';
+    const paymentStatus = paymentMethod === 'resort' ? 'Pay at Check-in' : 'Paid';
+
     const reservation = {
       id: `RES-${Math.floor(1000 + Math.random() * 9000)}`,
       guestName: form.guestName,
@@ -103,8 +132,11 @@ export default function BookingPage({
       extras: extrasTotal,
       idProof: form.idProof,
       requests: form.requests,
+      paymentMethod: paymentLabel,
+      paymentStatus,
       status: 'Confirmed',
     };
+
     try {
       const apiResult = await onConfirmBooking(reservation);
       setConfirmedSlip({
@@ -114,6 +146,7 @@ export default function BookingPage({
         totalAmount: apiResult?.room_bill?.total_amount ?? grandTotal,
         gstAmount,
       });
+      setShowPayment(false);
     } catch (err) {
       setBookingError(err.message || 'Reservation could not be completed.');
     } finally {
@@ -121,6 +154,7 @@ export default function BookingPage({
     }
   };
 
+  // ── VIEW 3: Confirmation Slip (shown AFTER payment) ──
   if (confirmedSlip) {
     return (
       <section className="ag-container">
@@ -139,7 +173,9 @@ export default function BookingPage({
                 {confirmedSlip.bookingReference}
               </div>
             </div>
-            <span className="ag-status-badge status-available">● Confirmed</span>
+            <span className="ag-status-badge status-available">
+              ● {confirmedSlip.paymentStatus === 'Paid' ? 'Paid & Confirmed' : 'Pay at Check-in'}
+            </span>
           </div>
 
           <div className="form-grid-2" style={{ gap: '0.9rem', marginBottom: '1.25rem' }}>
@@ -151,15 +187,29 @@ export default function BookingPage({
             <div><strong>Meal Plan:</strong> {confirmedSlip.mealPlan}</div>
             <div><strong>Check-In:</strong> {confirmedSlip.checkIn}</div>
             <div><strong>Check-Out:</strong> {confirmedSlip.checkOut} ({confirmedSlip.nights} Night{confirmedSlip.nights > 1 ? 's' : ''})</div>
+            <div><strong>Payment Method:</strong> {confirmedSlip.paymentMethod}</div>
+            <div><strong>Payment Status:</strong> {confirmedSlip.paymentStatus}</div>
           </div>
 
-          <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '10px', marginBottom: '1.5rem' }}>
-            <div className="summary-row" style={{ marginBottom: '0.4rem' }}>
+          {/* Fixed contrast for total amount box */}
+          <div
+            style={{
+              background: '#f4f1ea',
+              color: '#172722',
+              padding: '1rem 1.25rem',
+              borderRadius: '10px',
+              marginBottom: '1.5rem',
+              border: '1px solid rgba(23, 39, 34, 0.12)',
+            }}
+          >
+            <div className="summary-row" style={{ marginBottom: '0.4rem', color: '#172722' }}>
               <span>Estimated Total (incl. GST)</span>
-              <strong>₹{Number(confirmedSlip.totalAmount).toLocaleString('en-IN')}</strong>
+              <strong style={{ color: '#172722', fontSize: '1.15rem' }}>
+                ₹{Number(confirmedSlip.totalAmount).toLocaleString('en-IN')}
+              </strong>
             </div>
             {confirmedSlip.billNumber && (
-              <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+              <div style={{ fontSize: '0.82rem', color: '#5d6864' }}>
                 Folio Bill #: {confirmedSlip.billNumber}
               </div>
             )}
@@ -183,6 +233,158 @@ export default function BookingPage({
     );
   }
 
+  // ── VIEW 2: Payment Step (shown BEFORE confirmation slip) ──
+  if (showPayment) {
+    return (
+      <section className="ag-container">
+        <div className="ag-section-title">
+          <span className="ag-eyebrow">Step 2 of 2 • Secure Payment</span>
+          <h2>Complete Payment to Confirm Stay</h2>
+        </div>
+
+        <form
+          className="booking-form-card"
+          onSubmit={handleCompletePayment}
+          style={{ maxWidth: '680px', margin: '0 auto' }}
+        >
+          <div
+            style={{
+              background: '#f4f1ea',
+              color: '#172722',
+              padding: '1rem 1.25rem',
+              borderRadius: '10px',
+              marginBottom: '1.5rem',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.5rem',
+            }}
+          >
+            <div>
+              <div style={{ fontSize: '0.82rem', color: '#5d6864' }}>
+                #{selectedRoom?.number} {selectedRoom?.name} • {nights} Night{nights > 1 ? 's' : ''}
+              </div>
+              <div style={{ fontWeight: 600 }}>{form.guestName} ({form.email})</div>
+            </div>
+            <div style={{ fontSize: '1.4rem', fontWeight: 700, fontFamily: 'Cormorant Garamond, serif' }}>
+              ₹{grandTotal.toLocaleString('en-IN')}
+            </div>
+          </div>
+
+          <div className="booking-step-heading">
+            <span className="step-num">4</span> Choose Payment Method
+          </div>
+
+          <div className="extras-list" style={{ marginBottom: '1.25rem' }}>
+            {PAYMENT_METHODS.map((method) => (
+              <label
+                key={method.id}
+                className={`extra-item ${paymentMethod === method.id ? 'checked' : ''}`}
+                style={{ cursor: 'pointer' }}
+              >
+                <span style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value={method.id}
+                    checked={paymentMethod === method.id}
+                    onChange={() => setPaymentMethod(method.id)}
+                  />
+                  <span>
+                    <strong style={{ display: 'block' }}>{method.label}</strong>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                      {method.desc}
+                    </span>
+                  </span>
+                </span>
+              </label>
+            ))}
+          </div>
+
+          {paymentMethod === 'upi' && (
+            <div className="ag-field" style={{ marginBottom: '1rem' }}>
+              <label>UPI ID</label>
+              <input
+                type="text"
+                placeholder="example@okaxis"
+                value={upiId}
+                onChange={(e) => setUpiId(e.target.value)}
+                required
+              />
+            </div>
+          )}
+
+          {paymentMethod === 'card' && (
+            <div className="form-grid-2" style={{ marginBottom: '1rem' }}>
+              <div className="ag-field" style={{ gridColumn: '1 / -1' }}>
+                <label>Card Number</label>
+                <input
+                  type="text"
+                  placeholder="1234 5678 9012 3456"
+                  value={cardNumber}
+                  onChange={(e) => setCardNumber(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="ag-field">
+                <label>Expiry (MM/YY)</label>
+                <input
+                  type="text"
+                  placeholder="08/29"
+                  value={cardExpiry}
+                  onChange={(e) => setCardExpiry(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="ag-field">
+                <label>CVV</label>
+                <input
+                  type="password"
+                  maxLength={4}
+                  placeholder="123"
+                  value={cardCvv}
+                  onChange={(e) => setCardCvv(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+          )}
+
+          {bookingError && (
+            <div style={{ marginBottom: '1rem', padding: '0.75rem 1rem', borderRadius: '8px', background: '#fee2e2', color: '#991b1b', fontWeight: 600 }}>
+              {bookingError}
+            </div>
+          )}
+
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn-outline"
+              onClick={() => setShowPayment(false)}
+              disabled={submitting}
+            >
+              ← Back to Details
+            </button>
+            <button
+              type="submit"
+              className="btn-primary"
+              disabled={submitting}
+              style={{ flex: 1, padding: '0.95rem' }}
+            >
+              {submitting
+                ? 'Processing...'
+                : paymentMethod === 'resort'
+                ? 'Confirm Booking (Pay at Resort)'
+                : `Pay ₹${grandTotal.toLocaleString('en-IN')} & Confirm Slip`}
+            </button>
+          </div>
+        </form>
+      </section>
+    );
+  }
+
+  // ── VIEW 1: Booking Form ──
   return (
     <section className="ag-container">
       <div className="ag-section-title">
@@ -191,7 +393,7 @@ export default function BookingPage({
       </div>
 
       <div className="booking-layout">
-        <form className="booking-form-card" onSubmit={handleSubmit}>
+        <form className="booking-form-card" onSubmit={handleProceedToPayment}>
           <div className="booking-step-heading">
             <span className="step-num">1</span> Suite &amp; Dates
           </div>
@@ -330,19 +532,12 @@ export default function BookingPage({
             />
           </div>
 
-          {bookingError && (
-            <div style={{ marginTop: '1rem', padding: '0.75rem 1rem', borderRadius: '8px', background: '#fee2e2', color: '#991b1b', fontWeight: 600 }}>
-              {bookingError}
-            </div>
-          )}
-
           <button
             type="submit"
             className="btn-primary"
-            disabled={submitting}
             style={{ width: '100%', marginTop: '1.5rem', padding: '0.95rem' }}
           >
-            {submitting ? 'Confirming Reservation...' : 'Confirm Reservation & Generate Slip'}
+            Proceed to Payment (₹{grandTotal.toLocaleString('en-IN')}) →
           </button>
         </form>
 
