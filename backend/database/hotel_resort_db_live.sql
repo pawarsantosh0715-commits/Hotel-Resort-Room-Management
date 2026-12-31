@@ -45,7 +45,7 @@ CREATE TABLE `folio_charges` (
   CONSTRAINT `chk_folio_charges_amount` CHECK (`amount` > 0),
   CONSTRAINT `chk_folio_charges_qty` CHECK (`quantity` > 0),
   CONSTRAINT `chk_folio_charges_total` CHECK (`line_total` > 0)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -54,6 +54,7 @@ CREATE TABLE `folio_charges` (
 
 LOCK TABLES `folio_charges` WRITE;
 /*!40000 ALTER TABLE `folio_charges` DISABLE KEYS */;
+INSERT INTO `folio_charges` VALUES (5,1,'spa','Aurelia Holistic Spa Session',2500.00,1,2500.00,'2026-12-30 07:49:13'),(6,2,'room_service','Beachfront Private Dining',6500.00,1,6500.00,'2026-12-30 07:49:13'),(7,5,'room_service','Executive Lounge Dining',4500.00,1,4500.00,'2026-12-30 07:49:13');
 /*!40000 ALTER TABLE `folio_charges` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -78,7 +79,7 @@ CREATE TABLE `guests` (
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `email` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -87,7 +88,7 @@ CREATE TABLE `guests` (
 
 LOCK TABLES `guests` WRITE;
 /*!40000 ALTER TABLE `guests` DISABLE KEYS */;
-INSERT INTO `guests` VALUES (1,'Aarav','Sharma','aarav.sharma@example.com','+91-98201-44120','passport','P8821045','Mumbai, India',1,'2026-12-30 06:52:37','2026-12-30 06:52:37'),(2,'Elena','Rostova','elena.rostova@example.com','+44-7700-900412','passport','UK4419201','London, UK',1,'2026-12-30 06:52:37','2026-12-30 06:52:37'),(3,'Marcus','Vance','marcus.vance@example.com','+1-415-555-0193','drivers_license','CA-D991023','San Francisco, USA',0,'2026-12-30 06:52:37','2026-12-30 06:52:37'),(4,'Priya','Nair','priya.nair@example.com','+91-98450-11822','national_id','IND-7712-9044','Bengaluru, India',0,'2026-12-30 06:52:37','2026-12-30 06:52:37'),(5,'Liam','OConnor','liam.oconnor@example.com','+353-87-555-0148','passport','IE903412','Dublin, Ireland',1,'2026-12-30 06:52:37','2026-12-30 06:52:37'),(6,'Sophia','Chen','sophia.chen@example.com','+65-9123-4567','passport','SG778231','Singapore',1,'2026-12-30 06:52:37','2026-12-30 06:52:37'),(8,'Test','-','t@example.com','0000000000','passport','PENDING',NULL,0,'2026-12-30 06:53:56','2026-12-30 06:53:56');
+INSERT INTO `guests` VALUES (1,'Aarav','Sharma','aarav.sharma@example.com','+91-98201-44120','passport','P8821045','Mumbai, India',1,'2026-12-30 06:52:37','2026-12-30 06:52:37'),(2,'Elena','Rostova','elena.rostova@example.com','+44-7700-900412','passport','UK4419201','London, UK',1,'2026-12-30 06:52:37','2026-12-30 06:52:37'),(3,'Marcus','Vance','marcus.vance@example.com','+1-415-555-0193','drivers_license','CA-D991023','San Francisco, USA',0,'2026-12-30 06:52:37','2026-12-30 06:52:37'),(4,'Priya','Nair','priya.nair@example.com','+91-98450-11822','national_id','IND-7712-9044','Bengaluru, India',0,'2026-12-30 06:52:37','2026-12-30 06:52:37'),(5,'Liam','OConnor','liam.oconnor@example.com','+353-87-555-0148','passport','IE903412','Dublin, Ireland',1,'2026-12-30 06:52:37','2026-12-30 06:52:37'),(6,'Sophia','Chen','sophia.chen@example.com','+65-9123-4567','passport','SG778231','Singapore',1,'2026-12-30 06:52:37','2026-12-30 06:52:37'),(8,'Test','-','t@example.com','0000000000','passport','PENDING',NULL,0,'2026-12-30 06:53:56','2026-12-30 06:53:56'),(12,'j','-','jash.narola567@gmail.com','+917861908799','passport','Aadhaar / Passport',NULL,0,'2026-12-30 07:47:55','2026-12-30 07:47:55');
 /*!40000 ALTER TABLE `guests` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -122,7 +123,7 @@ CREATE TABLE `reservations` (
   CONSTRAINT `fk_reservations_room` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON UPDATE CASCADE,
   CONSTRAINT `chk_reservations_dates` CHECK (`check_out_date` > `check_in_date`),
   CONSTRAINT `chk_reservations_guests` CHECK (`num_guests` > 0)
-) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -131,7 +132,7 @@ CREATE TABLE `reservations` (
 
 LOCK TABLES `reservations` WRITE;
 /*!40000 ALTER TABLE `reservations` DISABLE KEYS */;
-INSERT INTO `reservations` VALUES (1,'RES-2026-1001',1,2,'2026-12-21','2026-12-25',2,'checked_in','Extra pillows and late checkout','2026-12-30 06:52:37','2026-12-30 06:52:37'),(2,'RES-2026-1002',2,13,'2026-12-22','2026-12-27',2,'checked_in','Honeymoon fruit basket','2026-12-30 06:52:37','2026-12-30 06:52:37'),(3,'RES-2026-1003',3,7,'2026-12-26','2026-12-30',2,'confirmed','High floor preferred','2026-12-30 06:52:37','2026-12-30 06:52:37'),(4,'RES-2026-1004',4,1,'2026-12-18','2026-12-20',1,'checked_out','Airport shuttle','2026-12-30 06:52:37','2026-12-30 06:52:37'),(5,'RES-2026-1005',5,14,'2026-12-20','2026-12-25',2,'checked_out','Executive lounge breakfast','2026-12-30 06:52:37','2026-12-30 06:52:37'),(6,'RES-2026-1006',6,16,'2026-12-24','2026-12-29',2,'checked_in','Dedicated workspace setup','2026-12-30 06:52:37','2026-12-30 06:52:37'),(7,'RES-2026-1007',1,9,'2026-12-25','2026-12-29',2,'checked_in','Ocean view sunset wing','2026-12-30 06:52:37','2026-12-30 06:52:37'),(8,'RES-2026-1008',3,5,'2026-12-24','2026-12-28',2,'checked_in','Quiet corner room','2026-12-30 06:52:37','2026-12-30 06:52:37'),(9,'RES-2026-1009',4,11,'2026-12-26','2026-12-30',3,'confirmed','Extra rollaway bed','2026-12-30 06:52:37','2026-12-30 06:52:37');
+INSERT INTO `reservations` VALUES (1,'RES-2026-1001',1,2,'2026-12-21','2026-12-25',2,'checked_in','Extra pillows and late checkout','2026-12-30 06:52:37','2026-12-30 06:52:37'),(2,'RES-2026-1002',2,13,'2026-12-22','2026-12-27',2,'checked_in','Honeymoon fruit basket','2026-12-30 06:52:37','2026-12-30 06:52:37'),(3,'RES-2026-1003',3,7,'2026-12-26','2026-12-30',2,'confirmed','High floor preferred','2026-12-30 06:52:37','2026-12-30 06:52:37'),(4,'RES-2026-1004',4,1,'2026-12-18','2026-12-20',1,'checked_out','Airport shuttle','2026-12-30 06:52:37','2026-12-30 06:52:37'),(5,'RES-2026-1005',5,14,'2026-12-20','2026-12-25',2,'checked_out','Executive lounge breakfast','2026-12-30 06:52:37','2026-12-30 06:52:37'),(6,'RES-2026-1006',6,16,'2026-12-24','2026-12-29',2,'checked_in','Dedicated workspace setup','2026-12-30 06:52:37','2026-12-30 06:52:37'),(7,'RES-2026-1007',1,9,'2026-12-25','2026-12-29',2,'checked_in','Ocean view sunset wing','2026-12-30 06:52:37','2026-12-30 06:52:37'),(8,'RES-2026-1008',3,5,'2026-12-24','2026-12-28',2,'checked_in','Quiet corner room','2026-12-30 06:52:37','2026-12-30 06:52:37'),(9,'RES-2026-1009',4,11,'2026-12-26','2026-12-30',3,'confirmed','Extra rollaway bed','2026-12-30 06:52:37','2026-12-30 06:52:37'),(14,'RES-2026-9109',12,1,'2026-12-30','2027-01-01',2,'confirmed','','2026-12-30 07:47:55','2026-12-30 07:47:55');
 /*!40000 ALTER TABLE `reservations` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -164,7 +165,7 @@ CREATE TABLE `room_bills` (
   UNIQUE KEY `bill_number` (`bill_number`),
   KEY `idx_room_bills_status` (`payment_status`),
   CONSTRAINT `fk_room_bills_reservation` FOREIGN KEY (`reservation_id`) REFERENCES `reservations` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -173,7 +174,7 @@ CREATE TABLE `room_bills` (
 
 LOCK TABLES `room_bills` WRITE;
 /*!40000 ALTER TABLE `room_bills` DISABLE KEYS */;
-INSERT INTO `room_bills` VALUES (1,1,'BILL-2026-5001',30000.00,2500.00,3900.00,0.00,36400.00,15000.00,'partial','card','2026-12-30 06:52:37',NULL,'4 nights Standard Garden + Spa','2026-12-30 06:52:37','2026-12-30 06:52:37'),(2,2,'BILL-2026-5002',107500.00,6500.00,13680.00,5000.00,122680.00,122680.00,'paid','online','2026-12-30 06:52:37','2026-12-22 08:45:00','5 nights Beachfront Suite + VIP discount','2026-12-30 06:52:37','2026-12-30 06:52:37'),(3,3,'BILL-2026-5003',50000.00,0.00,6000.00,0.00,56000.00,0.00,'unpaid',NULL,'2026-12-30 06:52:37',NULL,'4 nights Deluxe Ocean View','2026-12-30 06:52:37','2026-12-30 06:52:37'),(4,4,'BILL-2026-5004',15000.00,1500.00,1980.00,0.00,18480.00,18480.00,'paid','cash','2026-12-30 06:52:37','2026-12-20 05:30:00','2 nights Standard Garden + Shuttle','2026-12-30 06:52:37','2026-12-30 06:52:37'),(5,5,'BILL-2026-5005',82500.00,4500.00,10440.00,0.00,97440.00,97440.00,'paid','card','2026-12-30 06:52:37','2026-12-25 05:00:00','5 nights Executive Suite + Lounge','2026-12-30 06:52:37','2026-12-30 06:52:37'),(6,6,'BILL-2026-5006',82500.00,3200.00,10284.00,0.00,95984.00,45000.00,'partial','online','2026-12-30 06:52:37',NULL,'5 nights Executive Suite + Room Service','2026-12-30 06:52:37','2026-12-30 06:52:37'),(7,7,'BILL-2026-5007',50000.00,2200.00,6264.00,0.00,58464.00,58464.00,'paid','card','2026-12-30 06:52:37','2026-12-25 09:30:00','4 nights Deluxe Ocean View','2026-12-30 06:52:37','2026-12-30 06:52:37'),(8,8,'BILL-2026-5008',30000.00,1200.00,3744.00,0.00,34944.00,34944.00,'paid','card','2026-12-30 06:52:37','2026-12-24 08:30:00','4 nights Standard Garden Room','2026-12-30 06:52:37','2026-12-30 06:52:37'),(9,9,'BILL-2026-5009',50000.00,0.00,6000.00,0.00,56000.00,0.00,'unpaid',NULL,'2026-12-30 06:52:37',NULL,'4 nights Deluxe Ocean View','2026-12-30 06:52:37','2026-12-30 06:52:37');
+INSERT INTO `room_bills` VALUES (1,1,'BILL-2026-5001',30000.00,2500.00,3900.00,0.00,36400.00,15000.00,'partial','card','2026-12-30 06:52:37',NULL,'4 nights Standard Garden + Spa','2026-12-30 06:52:37','2026-12-30 06:52:37'),(2,2,'BILL-2026-5002',107500.00,6500.00,13680.00,5000.00,122680.00,122680.00,'paid','online','2026-12-30 06:52:37','2026-12-22 08:45:00','5 nights Beachfront Suite + VIP discount','2026-12-30 06:52:37','2026-12-30 06:52:37'),(3,3,'BILL-2026-5003',50000.00,0.00,6000.00,0.00,56000.00,0.00,'unpaid',NULL,'2026-12-30 06:52:37',NULL,'4 nights Deluxe Ocean View','2026-12-30 06:52:37','2026-12-30 06:52:37'),(4,4,'BILL-2026-5004',15000.00,1500.00,1980.00,0.00,18480.00,18480.00,'paid','cash','2026-12-30 06:52:37','2026-12-20 05:30:00','2 nights Standard Garden + Shuttle','2026-12-30 06:52:37','2026-12-30 06:52:37'),(5,5,'BILL-2026-5005',82500.00,4500.00,10440.00,0.00,97440.00,97440.00,'paid','card','2026-12-30 06:52:37','2026-12-25 05:00:00','5 nights Executive Suite + Lounge','2026-12-30 06:52:37','2026-12-30 06:52:37'),(6,6,'BILL-2026-5006',82500.00,3200.00,10284.00,0.00,95984.00,45000.00,'partial','online','2026-12-30 06:52:37',NULL,'5 nights Executive Suite + Room Service','2026-12-30 06:52:37','2026-12-30 06:52:37'),(7,7,'BILL-2026-5007',50000.00,2200.00,6264.00,0.00,58464.00,58464.00,'paid','card','2026-12-30 06:52:37','2026-12-25 09:30:00','4 nights Deluxe Ocean View','2026-12-30 06:52:37','2026-12-30 06:52:37'),(8,8,'BILL-2026-5008',30000.00,1200.00,3744.00,0.00,34944.00,34944.00,'paid','card','2026-12-30 06:52:37','2026-12-24 08:30:00','4 nights Standard Garden Room','2026-12-30 06:52:37','2026-12-30 06:52:37'),(9,9,'BILL-2026-5009',50000.00,0.00,6000.00,0.00,56000.00,0.00,'unpaid',NULL,'2026-12-30 06:52:37',NULL,'4 nights Deluxe Ocean View','2026-12-30 06:52:37','2026-12-30 06:52:37'),(14,14,'BILL-2026-4368',15000.00,100.00,1812.00,0.00,16912.00,0.00,'unpaid',NULL,'2026-12-30 07:47:55',NULL,'2 night(s), 2 guest(s), CP (Continental Plan (Bed & Breakfast))','2026-12-30 07:47:55','2026-12-30 07:47:55');
 /*!40000 ALTER TABLE `room_bills` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -326,4 +327,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-30 13:14:10
+-- Dump completed on 2026-12-30 13:19:14

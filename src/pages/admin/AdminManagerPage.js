@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { fetchAnalyticsData } from '../../Services/api';
+import { fetchAnalyticsData } from '../../services/api';
 import { addDaysIso, getTodayIso } from '../../utils/dates';
 import './AdminManagerPage.css';
 
@@ -157,6 +157,48 @@ export default function AdminManagerPage({
     }));
   }, [dailySeries]);
 
+  // Weekly breakdown so single-month (30D / 14D / 7D) revenue renders as a clear multi-bar graph
+  const weeklySeries = useMemo(() => {
+    if (dailySeries.length === 0) return [];
+    const weeks = [];
+    for (let i = 0; i < dailySeries.length; i += 7) {
+      const slice = dailySeries.slice(i, i + 7);
+      const startDay = slice[0].date.slice(8);
+      const endDay = slice[slice.length - 1].date.slice(8);
+      const roomRevenue = slice.reduce((sum, d) => sum + Number(d.room_revenue || 0), 0);
+      const nightsSold = slice.reduce((sum, d) => sum + Number(d.occupied_rooms || 0), 0);
+      const availNights = slice.reduce((sum, d) => sum + Number(d.total_rooms || 0), 0);
+      weeks.push({
+        key: `w-${i}`,
+        label: `Week ${weeks.length + 1}`,
+        rangeLabel: startDay === endDay ? `${startDay}` : `${startDay}–${endDay}`,
+        roomRevenue,
+        nightsSold,
+        avgOccupancy: availNights > 0 ? Math.round((nightsSold * 100) / availNights) : 0,
+      });
+    }
+    return weeks;
+  }, [dailySeries]);
+
+  const useWeeklyBreakdown = monthlySeries.length === 1 && weeklySeries.length > 1;
+  const revenueBars = useWeeklyBreakdown
+    ? weeklySeries
+    : monthlySeries.map((m) => ({
+        key: m.key,
+        label: m.label,
+        rangeLabel: `${m.avgOccupancy}% occ`,
+        roomRevenue: m.roomRevenue,
+        nightsSold: m.occupiedRoomNights,
+        avgOccupancy: m.avgOccupancy,
+      }));
+  const maxRevenueBar = Math.max(1000, ...revenueBars.map((b) => b.roomRevenue));
+  const revenueAxisMax = Math.ceil(maxRevenueBar / 50000) * 50000;
+  const totalRoomRev = Number(summary.total_room_revenue ?? 0);
+  const totalExtrasRev = Number(summary.total_extras_revenue ?? 0);
+  const combinedRev = Math.max(0, totalRoomRev + totalExtrasRev);
+  const roomRevPct = combinedRev > 0 ? Math.round((totalRoomRev / combinedRev) * 100) : 0;
+  const extrasRevPct = combinedRev > 0 ? 100 - roomRevPct : 0;
+
   const totalRooms = summary.total_rooms ?? rooms.length;
   const occupiedRooms = rooms.filter((r) => r.status === 'Occupied').length;
   const occupancyPct =
@@ -166,7 +208,6 @@ export default function AdminManagerPage({
   const revPar = summary.revpar ?? 0;
   const adr = summary.adr ?? 0;
 
-  const maxMonthlyRevenue = Math.max(1, ...monthlySeries.map((m) => m.roomRevenue));
   const maxCategoryRevenue = Math.max(
     1,
     ...categoryRevenue.map((c) => Number(c.total_revenue ?? c.room_revenue ?? 0))
@@ -569,75 +610,100 @@ export default function AdminManagerPage({
             )}
           </div>
 
-          {/* 3. Monthly Revenue Chart */}
+          {/* 3. Monthly / Weekly Revenue Chart */}
           <div className="chart-card">
             <div className="chart-card-head">
               <div>
-                <h4>Monthly Revenue</h4>
-                <p>Room revenue aggregated by month for the selected period</p>
+                <h4>
+                  {useWeeklyBreakdown
+                    ? `Weekly Revenue (${monthlySeries[0].label})`
+                    : 'Monthly Revenue'}
+                </h4>
+                <p>
+                  {useWeeklyBreakdown
+                    ? 'How room revenue built up week by week this month'
+                    : 'Room revenue compared across each month'}
+                </p>
               </div>
-              {monthlySeries.length === 1 && (
-                <span className="chart-pill-stat">Tip: try 6M view</span>
+              {useWeeklyBreakdown && (
+                <button
+                  type="button"
+                  className="chart-pill-btn"
+                  onClick={() => applyPreset(RANGE_PRESETS[3])}
+                >
+                  Compare 6 Months →
+                </button>
               )}
             </div>
-            {monthlySeries.length === 0 ? (
-              <p className="chart-empty">No monthly revenue data available.</p>
-            ) : monthlySeries.length === 1 ? (
-              <div className="monthly-spotlight">
-                <div className="monthly-spotlight-bar-col">
-                  <span className="monthly-bar-amount">{formatCompactINR(monthlySeries[0].roomRevenue)}</span>
-                  <div className="monthly-bar-track is-spotlight">
-                    <div className="monthly-bar-fill" style={{ height: '86%' }} />
-                  </div>
-                  <span className="monthly-bar-label">{monthlySeries[0].label}</span>
-                </div>
-                <div className="monthly-spotlight-stats">
-                  <div className="spotlight-stat">
-                    <span>Room Revenue</span>
-                    <strong>{formatINR(monthlySeries[0].roomRevenue)}</strong>
-                  </div>
-                  <div className="spotlight-stat">
-                    <span>Extras Revenue</span>
-                    <strong>{formatINR(summary.total_extras_revenue ?? 0)}</strong>
-                  </div>
-                  <div className="spotlight-stat">
-                    <span>Avg Occupancy</span>
-                    <strong>{monthlySeries[0].avgOccupancy}%</strong>
-                  </div>
-                  <div className="spotlight-stat">
-                    <span>Avg RevPAR</span>
-                    <strong>{formatINR(monthlySeries[0].avgRevpar)}</strong>
-                  </div>
-                  <div className="spotlight-stat">
-                    <span>Room-Nights Sold</span>
-                    <strong>{summary.occupied_room_nights ?? monthlySeries[0].occupiedRoomNights}</strong>
-                  </div>
-                  <div className="spotlight-stat">
-                    <span>ADR</span>
-                    <strong>{formatINR(adr)}</strong>
-                  </div>
-                </div>
-              </div>
+
+            {revenueBars.length === 0 ? (
+              <p className="chart-empty">No revenue data available for this range.</p>
             ) : (
-              <div className="monthly-bars">
-                {monthlySeries.map((month) => {
-                  const pct = Math.max(month.roomRevenue > 0 ? 8 : 2, Math.round((month.roomRevenue / maxMonthlyRevenue) * 100));
-                  return (
-                    <div
-                      key={month.key}
-                      className="monthly-bar-col"
-                      title={`${month.label}: ${formatINR(month.roomRevenue)} • Avg Occ ${month.avgOccupancy}% • Avg RevPAR ${formatINR(month.avgRevpar)}`}
-                    >
-                      <span className="monthly-bar-amount">{formatCompactINR(month.roomRevenue)}</span>
-                      <div className="monthly-bar-track">
-                        <div className="monthly-bar-fill" style={{ height: `${pct}%` }} />
-                      </div>
-                      <span className="monthly-bar-label">{month.label}</span>
-                      <span className="monthly-bar-meta">{month.avgOccupancy}% occ</span>
+              <>
+                <div className="occ-chart-shell rev-chart-shell">
+                  <div className="occ-yaxis rev-yaxis">
+                    <span>{formatCompactINR(revenueAxisMax)}</span>
+                    <span>{formatCompactINR(revenueAxisMax / 2)}</span>
+                    <span>₹0</span>
+                  </div>
+                  <div className="occ-plot-area">
+                    <div className="occ-gridline rev-gridline" style={{ bottom: '100%' }} />
+                    <div className="occ-gridline rev-gridline" style={{ bottom: '50%' }} />
+                    <div className="occ-gridline is-base rev-gridline" style={{ bottom: '0%' }} />
+                    <div className="rev-bars-wrap">
+                      {revenueBars.map((bar) => {
+                        const heightPct =
+                          bar.roomRevenue > 0
+                            ? Math.max(8, (bar.roomRevenue / revenueAxisMax) * 100)
+                            : 0;
+                        const isBest =
+                          bar.roomRevenue > 0 &&
+                          bar.roomRevenue === Math.max(...revenueBars.map((b) => b.roomRevenue));
+                        return (
+                          <div
+                            key={bar.key}
+                            className="rev-bar-col"
+                            title={`${bar.label} (${bar.rangeLabel}): ${formatINR(bar.roomRevenue)} • ${bar.nightsSold} room-nights • ${bar.avgOccupancy}% occ`}
+                          >
+                            <span className="rev-bar-top">
+                              {bar.roomRevenue > 0 ? formatCompactINR(bar.roomRevenue) : '₹0'}
+                            </span>
+                            <div className="rev-bar-track">
+                              <div
+                                className={`rev-bar-fill ${isBest ? 'is-peak' : bar.roomRevenue > 0 ? 'is-active' : 'is-zero'}`}
+                                style={{ height: `${heightPct}%` }}
+                              />
+                            </div>
+                            <span className="rev-bar-label">{bar.label}</span>
+                            <span className="rev-bar-sub">
+                              {useWeeklyBreakdown
+                                ? `${bar.rangeLabel} · ${bar.nightsSold} nt`
+                                : bar.rangeLabel}
+                            </span>
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
-              </div>
+                  </div>
+                </div>
+
+                {/* Clear Revenue Mix Summary */}
+                <div className="rev-split-box">
+                  <div className="rev-split-head">
+                    <span>Total Revenue: <strong>{formatINR(combinedRev)}</strong></span>
+                    <span className="rev-split-legend">
+                      <i className="legend-dot is-high" /> Room {roomRevPct}% ({formatINR(totalRoomRev)})
+                      <i className="legend-dot is-peak" /> Extras {extrasRevPct}% ({formatINR(totalExtrasRev)})
+                    </span>
+                  </div>
+                  <div className="rev-split-track">
+                    <div className="rev-split-room" style={{ width: `${roomRevPct}%` }} />
+                    {extrasRevPct > 0 && (
+                      <div className="rev-split-extras" style={{ width: `${extrasRevPct}%` }} />
+                    )}
+                  </div>
+                </div>
+              </>
             )}
           </div>
 
