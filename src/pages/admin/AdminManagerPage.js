@@ -22,6 +22,13 @@ const RANGE_PRESETS = [
   { id: '180d', label: '6M', days: 180 },
 ];
 
+const TAB_TITLES = {
+  analytics: 'Occupancy & Revenue Analytics',
+  rooms: 'Room Inventory Master',
+  reservations: 'Reservation History',
+  users: 'Registered Users',
+};
+
 const MONTH_FORMATTER = new Intl.DateTimeFormat('en-IN', {
   month: 'short',
   year: 'numeric',
@@ -46,6 +53,8 @@ function formatCompactINR(value) {
 }
 
 export default function AdminManagerPage({
+  activeTab = 'analytics',
+  onChangeTab,
   rooms,
   reservations,
   users = [],
@@ -368,331 +377,163 @@ export default function AdminManagerPage({
     <section className="ag-container">
       <div className="ag-section-title">
         <span className="ag-eyebrow">Management Hub</span>
-        <h2>Occupancy, Revenue &amp; Room Master</h2>
+        <h2>{TAB_TITLES[activeTab] || 'Occupancy, Revenue & Room Master'}</h2>
       </div>
 
-      {/* Day 18: Occupancy & Revenue Analytics Dashboard */}
-      <div className="admin-panel analytics-panel">
-        <div className="admin-panel-header analytics-header">
-          <div>
-            <h3 className="analytics-title">Occupancy &amp; Revenue Analytics</h3>
-            <span className="analytics-subtitle">
-              Period: {dateRange.startDate} → {dateRange.endDate}
-              {analytics?.period?.days ? ` (${analytics.period.days} days)` : ''}
-              {analyticsLoading ? ' • Refreshing…' : ''}
-            </span>
-          </div>
-
-          <div className="analytics-controls">
-            <div className="analytics-presets" role="group" aria-label="Quick date range">
-              {RANGE_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  className={`preset-btn ${activePreset === preset.id ? 'is-active' : ''}`}
-                  onClick={() => applyPreset(preset)}
-                >
-                  {preset.label}
-                </button>
-              ))}
+      {/* 1. Occupancy & Revenue Analytics Dashboard */}
+      {activeTab === 'analytics' && (
+        <div className="admin-panel analytics-panel">
+          <div className="admin-panel-header analytics-header">
+            <div>
+              <h3 className="analytics-title">Occupancy &amp; Revenue Analytics</h3>
+              <span className="analytics-subtitle">
+                Period: {dateRange.startDate} → {dateRange.endDate}
+                {analytics?.period?.days ? ` (${analytics.period.days} days)` : ''}
+                {analyticsLoading ? ' • Refreshing…' : ''}
+              </span>
             </div>
 
-            <div className="analytics-date-inputs">
-              <input
-                type="date"
-                aria-label="Analytics start date"
-                value={dateRange.startDate}
-                max={dateRange.endDate}
-                onChange={(e) => {
-                  setActivePreset('custom');
-                  setDateRange({ ...dateRange, startDate: e.target.value });
-                }}
-              />
-              <span>to</span>
-              <input
-                type="date"
-                aria-label="Analytics end date"
-                value={dateRange.endDate}
-                min={dateRange.startDate}
-                onChange={(e) => {
-                  setActivePreset('custom');
-                  setDateRange({ ...dateRange, endDate: e.target.value });
-                }}
-              />
-              <button
-                type="button"
-                className="btn-outline analytics-refresh-btn"
-                disabled={analyticsLoading}
-                onClick={() => loadAnalytics(dateRange)}
-              >
-                Refresh
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {analyticsError && (
-          <div className="analytics-error" role="alert">
-            {analyticsError}
-          </div>
-        )}
-
-        <div className="kpi-grid">
-          <div className="kpi-card">
-            <div className="kpi-label">Occupancy Rate</div>
-            <div className="kpi-value">{occupancyPct}%</div>
-            <div className="kpi-sub">
-              {summary.occupied_room_nights ?? occupiedRooms} / {summary.available_room_nights ?? totalRooms} room-nights
-            </div>
-          </div>
-          <div className="kpi-card">
-            <div className="kpi-label">RevPAR</div>
-            <div className="kpi-value">{formatINR(revPar)}</div>
-            <div className="kpi-sub">Revenue per available room</div>
-          </div>
-          <div className="kpi-card">
-            <div className="kpi-label">Period Revenue</div>
-            <div className="kpi-value">{formatINR(monthlyRevenue)}</div>
-            <div className="kpi-sub">
-              Room {formatINR(summary.total_room_revenue ?? 0)} • Extras {formatINR(summary.total_extras_revenue ?? 0)}
-            </div>
-          </div>
-          <div className="kpi-card">
-            <div className="kpi-label">ADR</div>
-            <div className="kpi-value">{formatINR(adr)}</div>
-            <div className="kpi-sub">Average daily rate</div>
-          </div>
-        </div>
-
-        <div className="analytics-charts-grid">
-          {/* 1. Daily Occupancy % Chart */}
-          <div className="chart-card">
-            <div className="chart-card-head">
-              <div>
-                <h4>Daily Occupancy %</h4>
-                <p>
-                  {hoveredOccDay
-                    ? `${hoveredOccDay.date} — ${hoveredOccDay.occupancy_percentage}% (${hoveredOccDay.occupied_rooms}/${hoveredOccDay.total_rooms} rooms)`
-                    : peakDay
-                    ? `Peak: ${peakDay.date} (${peakDay.occupancy_percentage}%) • Avg: ${occupancyPct}%`
-                    : 'Percentage of operational rooms occupied each day'}
-                </p>
-              </div>
-              <div className="chart-legend">
-                <span className="legend-dot is-high" /> Active
-                <span className="legend-dot is-peak" /> Peak Day
-              </div>
-            </div>
-            {dailySeries.length === 0 ? (
-              <p className="chart-empty">No daily occupancy data for this range.</p>
-            ) : (
-              <div className="occ-chart-shell">
-                <div className="occ-yaxis">
-                  <span>{maxDailyOcc}%</span>
-                  <span>{Math.round(maxDailyOcc / 2)}%</span>
-                  <span>0%</span>
-                </div>
-                <div className="occ-plot-area">
-                  <div className="occ-gridline" style={{ bottom: '100%' }} />
-                  <div className="occ-gridline" style={{ bottom: '50%' }} />
-                  <div className="occ-gridline is-base" style={{ bottom: '0%' }} />
-                  <div
-                    className="occ-bars-wrap"
-                    onMouseLeave={() => setHoveredOccDay(null)}
+            <div className="analytics-controls">
+              <div className="analytics-presets" role="group" aria-label="Quick date range">
+                {RANGE_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    className={`preset-btn ${activePreset === preset.id ? 'is-active' : ''}`}
+                    onClick={() => applyPreset(preset)}
                   >
-                    {dailySeries.map((day) => {
-                      const occ = Math.min(100, Math.max(0, Number(day.occupancy_percentage || 0)));
-                      const scaledHeight = occ > 0 ? Math.max(8, (occ / maxDailyOcc) * 100) : 0;
-                      const isPeak = peakDay && day.date === peakDay.date && occ > 0;
-                      const isHovered = hoveredOccDay && hoveredOccDay.date === day.date;
-                      return (
-                        <div
-                          key={day.date}
-                          className={`occ-bar-col ${isHovered ? 'is-hovered' : ''}`}
-                          onMouseEnter={() => setHoveredOccDay(day)}
-                          title={`${day.date}: ${occ}% (${day.occupied_rooms}/${day.total_rooms} rooms) • RevPAR ${formatINR(day.revpar)}`}
-                        >
-                          <div className="occ-bar-track">
-                            <div
-                              className={`occ-bar-fill ${isPeak ? 'is-peak' : occ > 0 ? 'is-active' : 'is-zero'}`}
-                              style={{ height: `${scaledHeight}%` }}
-                            />
-                          </div>
-                          <span className="occ-bar-label">
-                            {dailySeries.length <= 16
-                              ? day.date.slice(8)
-                              : dailySeries.length <= 31 && (Number(day.date.slice(8)) % 3 === 0 || day.date === peakDay?.date)
-                              ? day.date.slice(8)
-                              : ''}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                    {preset.label}
+                  </button>
+                ))}
               </div>
-            )}
-          </div>
 
-          {/* 2. Daily RevPAR Trend Chart (Smooth SVG Area/Line) */}
-          <div className="chart-card">
-            <div className="chart-card-head">
-              <div>
-                <h4>Daily RevPAR Trend</h4>
-                <p>
-                  {hoveredRevparDot
-                    ? `${hoveredRevparDot.date} — RevPAR ${formatINR(hoveredRevparDot.value)} • ADR ${formatINR(hoveredRevparDot.adr)}`
-                    : `Peak: ${formatINR(maxDailyRevpar)}${peakRevparDay ? ` (${peakRevparDay.date})` : ''} • Avg: ${formatINR(revPar)}`}
-                </p>
-              </div>
-              <span className="chart-pill-stat">{formatINR(revPar)} avg</span>
-            </div>
-            {dailySeries.length === 0 ? (
-              <p className="chart-empty">No RevPAR data for this range.</p>
-            ) : (
-              <div className="svg-chart-wrap" onMouseLeave={() => setHoveredRevparDot(null)}>
-                <svg
-                  viewBox={`0 0 ${revparChart.width} ${revparChart.height}`}
-                  className="revpar-svg"
-                  role="img"
-                  aria-label="Daily RevPAR trend chart"
-                >
-                  <defs>
-                    <linearGradient id="revparAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#132a24" stopOpacity="0.26" />
-                      <stop offset="100%" stopColor="#c5a46d" stopOpacity="0.02" />
-                    </linearGradient>
-                    <linearGradient id="revparLineGrad" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%" stopColor="#1d4036" />
-                      <stop offset="100%" stopColor="#b08b49" />
-                    </linearGradient>
-                  </defs>
-
-                  {revparChart.yTicks.map((tick) => (
-                    <g key={tick.value}>
-                      <line
-                        x1={revparChart.padLeft}
-                        x2={revparChart.width - revparChart.padRight}
-                        y1={tick.y}
-                        y2={tick.y}
-                        className="revpar-gridline"
-                      />
-                      <text
-                        x={revparChart.padLeft - 8}
-                        y={tick.y + 4}
-                        textAnchor="end"
-                        className="revpar-tick-label"
-                      >
-                        {formatCompactINR(tick.value)}
-                      </text>
-                    </g>
-                  ))}
-
-                  {revparChart.areaPath && (
-                    <path d={revparChart.areaPath} fill="url(#revparAreaGrad)" />
-                  )}
-                  {revparChart.linePath && (
-                    <path d={revparChart.linePath} className="revpar-line" stroke="url(#revparLineGrad)" />
-                  )}
-                  {revparChart.dots.map((dot) => {
-                    const isPeak = peakRevparDay && dot.date === peakRevparDay.date && dot.value > 0;
-                    const isHovered = hoveredRevparDot && hoveredRevparDot.date === dot.date;
-                    return (
-                      <circle
-                        key={dot.date}
-                        cx={dot.x}
-                        cy={dot.y}
-                        r={isHovered ? 6 : isPeak ? 5 : dot.value > 0 ? 3.2 : 2}
-                        className={`revpar-dot ${isPeak ? 'is-peak' : ''} ${isHovered ? 'is-hovered' : ''}`}
-                        onMouseEnter={() => setHoveredRevparDot(dot)}
-                      >
-                        <title>
-                          {`${dot.date} • RevPAR ${formatINR(dot.value)} • ADR ${formatINR(dot.adr)} • Room Rev ${formatINR(dot.revenue)}`}
-                        </title>
-                      </circle>
-                    );
-                  })}
-                </svg>
-                <div className="svg-axis-labels">
-                  <span>{dateRange.startDate}</span>
-                  {dailySeries.length > 2 && (
-                    <span>{dailySeries[Math.floor(dailySeries.length / 2)].date}</span>
-                  )}
-                  <span>{dateRange.endDate}</span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 3. Monthly / Weekly Revenue Chart */}
-          <div className="chart-card">
-            <div className="chart-card-head">
-              <div>
-                <h4>
-                  {useWeeklyBreakdown
-                    ? `Weekly Revenue (${monthlySeries[0].label})`
-                    : 'Monthly Revenue'}
-                </h4>
-                <p>
-                  {useWeeklyBreakdown
-                    ? 'How room revenue built up week by week this month'
-                    : 'Room revenue compared across each month'}
-                </p>
-              </div>
-              {useWeeklyBreakdown && (
+              <div className="analytics-date-inputs">
+                <input
+                  type="date"
+                  aria-label="Analytics start date"
+                  value={dateRange.startDate}
+                  max={dateRange.endDate}
+                  onChange={(e) => {
+                    setActivePreset('custom');
+                    setDateRange({ ...dateRange, startDate: e.target.value });
+                  }}
+                />
+                <span>to</span>
+                <input
+                  type="date"
+                  aria-label="Analytics end date"
+                  value={dateRange.endDate}
+                  min={dateRange.startDate}
+                  onChange={(e) => {
+                    setActivePreset('custom');
+                    setDateRange({ ...dateRange, endDate: e.target.value });
+                  }}
+                />
                 <button
                   type="button"
-                  className="chart-pill-btn"
-                  onClick={() => applyPreset(RANGE_PRESETS[3])}
+                  className="btn-outline analytics-refresh-btn"
+                  disabled={analyticsLoading}
+                  onClick={() => loadAnalytics(dateRange)}
                 >
-                  Compare 6 Months →
+                  Refresh
                 </button>
-              )}
+              </div>
             </div>
+          </div>
 
-            {revenueBars.length === 0 ? (
-              <p className="chart-empty">No revenue data available for this range.</p>
-            ) : (
-              <>
-                <div className="occ-chart-shell rev-chart-shell">
-                  <div className="occ-yaxis rev-yaxis">
-                    <span>{formatCompactINR(revenueAxisMax)}</span>
-                    <span>{formatCompactINR(revenueAxisMax / 2)}</span>
-                    <span>₹0</span>
+          {analyticsError && (
+            <div className="analytics-error" role="alert">
+              {analyticsError}
+            </div>
+          )}
+
+          <div className="kpi-grid">
+            <div className="kpi-card">
+              <div className="kpi-label">Occupancy Rate</div>
+              <div className="kpi-value">{occupancyPct}%</div>
+              <div className="kpi-sub">
+                {summary.occupied_room_nights ?? occupiedRooms} / {summary.available_room_nights ?? totalRooms} room-nights
+              </div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-label">RevPAR</div>
+              <div className="kpi-value">{formatINR(revPar)}</div>
+              <div className="kpi-sub">Revenue per available room</div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-label">Period Revenue</div>
+              <div className="kpi-value">{formatINR(monthlyRevenue)}</div>
+              <div className="kpi-sub">
+                Room {formatINR(summary.total_room_revenue ?? 0)} • Extras {formatINR(summary.total_extras_revenue ?? 0)}
+              </div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-label">ADR</div>
+              <div className="kpi-value">{formatINR(adr)}</div>
+              <div className="kpi-sub">Average daily rate</div>
+            </div>
+          </div>
+
+          <div className="analytics-charts-grid">
+            {/* 1. Daily Occupancy % Chart */}
+            <div className="chart-card">
+              <div className="chart-card-head">
+                <div>
+                  <h4>Daily Occupancy %</h4>
+                  <p>
+                    {hoveredOccDay
+                      ? `${hoveredOccDay.date} — ${hoveredOccDay.occupancy_percentage}% (${hoveredOccDay.occupied_rooms}/${hoveredOccDay.total_rooms} rooms)`
+                      : peakDay
+                      ? `Peak: ${peakDay.date} (${peakDay.occupancy_percentage}%) • Avg: ${occupancyPct}%`
+                      : 'Percentage of operational rooms occupied each day'}
+                  </p>
+                </div>
+                <div className="chart-legend">
+                  <span className="legend-dot is-high" /> Active
+                  <span className="legend-dot is-peak" /> Peak Day
+                </div>
+              </div>
+              {dailySeries.length === 0 ? (
+                <p className="chart-empty">No daily occupancy data for this range.</p>
+              ) : (
+                <div className="occ-chart-shell">
+                  <div className="occ-yaxis">
+                    <span>{maxDailyOcc}%</span>
+                    <span>{Math.round(maxDailyOcc / 2)}%</span>
+                    <span>0%</span>
                   </div>
                   <div className="occ-plot-area">
-                    <div className="occ-gridline rev-gridline" style={{ bottom: '100%' }} />
-                    <div className="occ-gridline rev-gridline" style={{ bottom: '50%' }} />
-                    <div className="occ-gridline is-base rev-gridline" style={{ bottom: '0%' }} />
-                    <div className="rev-bars-wrap">
-                      {revenueBars.map((bar) => {
-                        const heightPct =
-                          bar.roomRevenue > 0
-                            ? Math.max(8, (bar.roomRevenue / revenueAxisMax) * 100)
-                            : 0;
-                        const isBest =
-                          bar.roomRevenue > 0 &&
-                          bar.roomRevenue === Math.max(...revenueBars.map((b) => b.roomRevenue));
+                    <div className="occ-gridline" style={{ bottom: '100%' }} />
+                    <div className="occ-gridline" style={{ bottom: '50%' }} />
+                    <div className="occ-gridline is-base" style={{ bottom: '0%' }} />
+                    <div
+                      className="occ-bars-wrap"
+                      onMouseLeave={() => setHoveredOccDay(null)}
+                    >
+                      {dailySeries.map((day) => {
+                        const occ = Math.min(100, Math.max(0, Number(day.occupancy_percentage || 0)));
+                        const scaledHeight = occ > 0 ? Math.max(8, (occ / maxDailyOcc) * 100) : 0;
+                        const isPeak = peakDay && day.date === peakDay.date && occ > 0;
+                        const isHovered = hoveredOccDay && hoveredOccDay.date === day.date;
                         return (
                           <div
-                            key={bar.key}
-                            className="rev-bar-col"
-                            title={`${bar.label} (${bar.rangeLabel}): ${formatINR(bar.roomRevenue)} • ${bar.nightsSold} room-nights • ${bar.avgOccupancy}% occ`}
+                            key={day.date}
+                            className={`occ-bar-col ${isHovered ? 'is-hovered' : ''}`}
+                            onMouseEnter={() => setHoveredOccDay(day)}
+                            title={`${day.date}: ${occ}% (${day.occupied_rooms}/${day.total_rooms} rooms) • RevPAR ${formatINR(day.revpar)}`}
                           >
-                            <span className="rev-bar-top">
-                              {bar.roomRevenue > 0 ? formatCompactINR(bar.roomRevenue) : '₹0'}
-                            </span>
-                            <div className="rev-bar-track">
+                            <div className="occ-bar-track">
                               <div
-                                className={`rev-bar-fill ${isBest ? 'is-peak' : bar.roomRevenue > 0 ? 'is-active' : 'is-zero'}`}
-                                style={{ height: `${heightPct}%` }}
+                                className={`occ-bar-fill ${isPeak ? 'is-peak' : occ > 0 ? 'is-active' : 'is-zero'}`}
+                                style={{ height: `${scaledHeight}%` }}
                               />
                             </div>
-                            <span className="rev-bar-label">{bar.label}</span>
-                            <span className="rev-bar-sub">
-                              {useWeeklyBreakdown
-                                ? `${bar.rangeLabel} · ${bar.nightsSold} nt`
-                                : bar.rangeLabel}
+                            <span className="occ-bar-label">
+                              {dailySeries.length <= 16
+                                ? day.date.slice(8)
+                                : dailySeries.length <= 31 && (Number(day.date.slice(8)) % 3 === 0 || day.date === peakDay?.date)
+                                ? day.date.slice(8)
+                                : ''}
                             </span>
                           </div>
                         );
@@ -700,281 +541,457 @@ export default function AdminManagerPage({
                     </div>
                   </div>
                 </div>
+              )}
+            </div>
 
-                {/* Clear Revenue Mix Summary */}
-                <div className="rev-split-box">
-                  <div className="rev-split-head">
-                    <span>Total Revenue: <strong>{formatINR(combinedRev)}</strong></span>
-                    <span className="rev-split-legend">
-                      <i className="legend-dot is-high" /> Room {roomRevPct}% ({formatINR(totalRoomRev)})
-                      <i className="legend-dot is-peak" /> Extras {extrasRevPct}% ({formatINR(totalExtrasRev)})
-                    </span>
-                  </div>
-                  <div className="rev-split-track">
-                    <div className="rev-split-room" style={{ width: `${roomRevPct}%` }} />
-                    {extrasRevPct > 0 && (
-                      <div className="rev-split-extras" style={{ width: `${extrasRevPct}%` }} />
+            {/* 2. Daily RevPAR Trend Chart (Smooth SVG Area/Line) */}
+            <div className="chart-card">
+              <div className="chart-card-head">
+                <div>
+                  <h4>Daily RevPAR Trend</h4>
+                  <p>
+                    {hoveredRevparDot
+                      ? `${hoveredRevparDot.date} — RevPAR ${formatINR(hoveredRevparDot.value)} • ADR ${formatINR(hoveredRevparDot.adr)}`
+                      : `Peak: ${formatINR(maxDailyRevpar)}${peakRevparDay ? ` (${peakRevparDay.date})` : ''} • Avg: ${formatINR(revPar)}`}
+                  </p>
+                </div>
+                <span className="chart-pill-stat">{formatINR(revPar)} avg</span>
+              </div>
+              {dailySeries.length === 0 ? (
+                <p className="chart-empty">No RevPAR data for this range.</p>
+              ) : (
+                <div className="svg-chart-wrap" onMouseLeave={() => setHoveredRevparDot(null)}>
+                  <svg
+                    viewBox={`0 0 ${revparChart.width} ${revparChart.height}`}
+                    className="revpar-svg"
+                    role="img"
+                    aria-label="Daily RevPAR trend chart"
+                  >
+                    <defs>
+                      <linearGradient id="revparAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#132a24" stopOpacity="0.26" />
+                        <stop offset="100%" stopColor="#c5a46d" stopOpacity="0.02" />
+                      </linearGradient>
+                      <linearGradient id="revparLineGrad" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor="#1d4036" />
+                        <stop offset="100%" stopColor="#b08b49" />
+                      </linearGradient>
+                    </defs>
+
+                    {revparChart.yTicks.map((tick) => (
+                      <g key={tick.value}>
+                        <line
+                          x1={revparChart.padLeft}
+                          x2={revparChart.width - revparChart.padRight}
+                          y1={tick.y}
+                          y2={tick.y}
+                          className="revpar-gridline"
+                        />
+                        <text
+                          x={revparChart.padLeft - 8}
+                          y={tick.y + 4}
+                          textAnchor="end"
+                          className="revpar-tick-label"
+                        >
+                          {formatCompactINR(tick.value)}
+                        </text>
+                      </g>
+                    ))}
+
+                    {revparChart.areaPath && (
+                      <path d={revparChart.areaPath} fill="url(#revparAreaGrad)" />
                     )}
+                    {revparChart.linePath && (
+                      <path d={revparChart.linePath} className="revpar-line" stroke="url(#revparLineGrad)" />
+                    )}
+                    {revparChart.dots.map((dot) => {
+                      const isPeak = peakRevparDay && dot.date === peakRevparDay.date && dot.value > 0;
+                      const isHovered = hoveredRevparDot && hoveredRevparDot.date === dot.date;
+                      return (
+                        <circle
+                          key={dot.date}
+                          cx={dot.x}
+                          cy={dot.y}
+                          r={isHovered ? 6 : isPeak ? 5 : dot.value > 0 ? 3.2 : 2}
+                          className={`revpar-dot ${isPeak ? 'is-peak' : ''} ${isHovered ? 'is-hovered' : ''}`}
+                          onMouseEnter={() => setHoveredRevparDot(dot)}
+                        >
+                          <title>
+                            {`${dot.date} • RevPAR ${formatINR(dot.value)} • ADR ${formatINR(dot.adr)} • Room Rev ${formatINR(dot.revenue)}`}
+                          </title>
+                        </circle>
+                      );
+                    })}
+                  </svg>
+                  <div className="svg-axis-labels">
+                    <span>{dateRange.startDate}</span>
+                    {dailySeries.length > 2 && (
+                      <span>{dailySeries[Math.floor(dailySeries.length / 2)].date}</span>
+                    )}
+                    <span>{dateRange.endDate}</span>
                   </div>
                 </div>
-              </>
-            )}
-          </div>
-
-          {/* 4. Revenue by Room Category Chart */}
-          <div className="chart-card">
-            <div className="chart-card-head">
-              <div>
-                <h4>Revenue by Room Category</h4>
-                <p>Combined room + extras revenue with share &amp; RevPAR</p>
-              </div>
-              <div className="chart-legend">
-                <span className="legend-dot is-high" /> Room
-                <span className="legend-dot is-peak" /> Extras
-              </div>
+              )}
             </div>
-            {categoryRevenue.length === 0 ? (
-              <p className="chart-empty">No category revenue recorded.</p>
-            ) : (
-              <div className="category-bars">
-                {categoryRevenue.map((cat) => {
-                  const key = cat.category_code || cat.room_type_code || cat.category_name;
-                  const name = cat.category_name || cat.room_type_name || 'Unknown';
-                  const totalVal = Number(cat.total_revenue ?? cat.room_revenue ?? 0);
-                  const roomVal = Number(cat.room_revenue ?? 0);
-                  const extrasVal = Number(cat.extras_revenue ?? 0);
-                  const totalPct = Math.max(totalVal > 0 ? 4 : 0, Math.round((totalVal / maxCategoryRevenue) * 100));
-                  const roomShare = totalVal > 0 ? Math.round((roomVal / totalVal) * 100) : 100;
-                  const revShare =
-                    totalCategoryRevenueSum > 0
-                      ? Math.round((totalVal / totalCategoryRevenueSum) * 100)
-                      : 0;
 
-                  return (
-                    <div key={key} className="category-bar-item">
-                      <div className="category-bar-meta">
-                        <strong>
-                          {name}
-                          <span className="category-share-badge">{revShare}%</span>
-                        </strong>
-                        <span className="category-total-amt">{formatINR(totalVal)}</span>
-                      </div>
-                      <div className="category-bar-track">
-                        <div className="category-bar-fill-wrap" style={{ width: `${totalPct}%` }}>
-                          <div
-                            className="category-bar-room"
-                            style={{ width: `${roomShare}%` }}
-                            title={`Room revenue: ${formatINR(roomVal)}`}
-                          />
-                          {extrasVal > 0 && (
+            {/* 3. Monthly / Weekly Revenue Chart */}
+            <div className="chart-card">
+              <div className="chart-card-head">
+                <div>
+                  <h4>
+                    {useWeeklyBreakdown
+                      ? `Weekly Revenue (${monthlySeries[0].label})`
+                      : 'Monthly Revenue'}
+                  </h4>
+                  <p>
+                    {useWeeklyBreakdown
+                      ? 'How room revenue built up week by week this month'
+                      : 'Room revenue compared across each month'}
+                  </p>
+                </div>
+                {useWeeklyBreakdown && (
+                  <button
+                    type="button"
+                    className="chart-pill-btn"
+                    onClick={() => applyPreset(RANGE_PRESETS[3])}
+                  >
+                    Compare 6 Months →
+                  </button>
+                )}
+              </div>
+
+              {revenueBars.length === 0 ? (
+                <p className="chart-empty">No revenue data available for this range.</p>
+              ) : (
+                <>
+                  <div className="occ-chart-shell rev-chart-shell">
+                    <div className="occ-yaxis rev-yaxis">
+                      <span>{formatCompactINR(revenueAxisMax)}</span>
+                      <span>{formatCompactINR(revenueAxisMax / 2)}</span>
+                      <span>₹0</span>
+                    </div>
+                    <div className="occ-plot-area">
+                      <div className="occ-gridline rev-gridline" style={{ bottom: '100%' }} />
+                      <div className="occ-gridline rev-gridline" style={{ bottom: '50%' }} />
+                      <div className="occ-gridline is-base rev-gridline" style={{ bottom: '0%' }} />
+                      <div className="rev-bars-wrap">
+                        {revenueBars.map((bar) => {
+                          const heightPct =
+                            bar.roomRevenue > 0
+                              ? Math.max(8, (bar.roomRevenue / revenueAxisMax) * 100)
+                              : 0;
+                          const isBest =
+                            bar.roomRevenue > 0 &&
+                            bar.roomRevenue === Math.max(...revenueBars.map((b) => b.roomRevenue));
+                          return (
                             <div
-                              className="category-bar-extras"
-                              style={{ width: `${100 - roomShare}%` }}
-                              title={`Extras revenue: ${formatINR(extrasVal)}`}
-                            />
-                          )}
-                        </div>
-                      </div>
-                      <div className="category-bar-sub">
-                        {cat.room_nights_sold ?? 0} nights • {cat.occupancy_percentage ?? 0}% occ • RevPAR {formatINR(cat.revpar ?? 0)}
+                              key={bar.key}
+                              className="rev-bar-col"
+                              title={`${bar.label} (${bar.rangeLabel}): ${formatINR(bar.roomRevenue)} • ${bar.nightsSold} room-nights • ${bar.avgOccupancy}% occ`}
+                            >
+                              <span className="rev-bar-top">
+                                {bar.roomRevenue > 0 ? formatCompactINR(bar.roomRevenue) : '₹0'}
+                              </span>
+                              <div className="rev-bar-track">
+                                <div
+                                  className={`rev-bar-fill ${isBest ? 'is-peak' : bar.roomRevenue > 0 ? 'is-active' : 'is-zero'}`}
+                                  style={{ height: `${heightPct}%` }}
+                                />
+                              </div>
+                              <span className="rev-bar-label">{bar.label}</span>
+                              <span className="rev-bar-sub">
+                                {useWeeklyBreakdown
+                                  ? `${bar.rangeLabel} · ${bar.nightsSold} nt`
+                                  : bar.rangeLabel}
+                              </span>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
-                  );
-                })}
+                  </div>
+
+                  {/* Clear Revenue Mix Summary */}
+                  <div className="rev-split-box">
+                    <div className="rev-split-head">
+                      <span>Total Revenue: <strong>{formatINR(combinedRev)}</strong></span>
+                      <span className="rev-split-legend">
+                        <i className="legend-dot is-high" /> Room {roomRevPct}% ({formatINR(totalRoomRev)})
+                        <i className="legend-dot is-peak" /> Extras {extrasRevPct}% ({formatINR(totalExtrasRev)})
+                      </span>
+                    </div>
+                    <div className="rev-split-track">
+                      <div className="rev-split-room" style={{ width: `${roomRevPct}%` }} />
+                      {extrasRevPct > 0 && (
+                        <div className="rev-split-extras" style={{ width: `${extrasRevPct}%` }} />
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* 4. Revenue by Room Category Chart */}
+            <div className="chart-card">
+              <div className="chart-card-head">
+                <div>
+                  <h4>Revenue by Room Category</h4>
+                  <p>Combined room + extras revenue with share &amp; RevPAR</p>
+                </div>
+                <div className="chart-legend">
+                  <span className="legend-dot is-high" /> Room
+                  <span className="legend-dot is-peak" /> Extras
+                </div>
               </div>
-            )}
+              {categoryRevenue.length === 0 ? (
+                <p className="chart-empty">No category revenue recorded.</p>
+              ) : (
+                <div className="category-bars">
+                  {categoryRevenue.map((cat) => {
+                    const key = cat.category_code || cat.room_type_code || cat.category_name;
+                    const name = cat.category_name || cat.room_type_name || 'Unknown';
+                    const totalVal = Number(cat.total_revenue ?? cat.room_revenue ?? 0);
+                    const roomVal = Number(cat.room_revenue ?? 0);
+                    const extrasVal = Number(cat.extras_revenue ?? 0);
+                    const totalPct = Math.max(totalVal > 0 ? 4 : 0, Math.round((totalVal / maxCategoryRevenue) * 100));
+                    const roomShare = totalVal > 0 ? Math.round((roomVal / totalVal) * 100) : 100;
+                    const revShare =
+                      totalCategoryRevenueSum > 0
+                        ? Math.round((totalVal / totalCategoryRevenueSum) * 100)
+                        : 0;
+
+                    return (
+                      <div key={key} className="category-bar-item">
+                        <div className="category-bar-meta">
+                          <strong>
+                            {name}
+                            <span className="category-share-badge">{revShare}%</span>
+                          </strong>
+                          <span className="category-total-amt">{formatINR(totalVal)}</span>
+                        </div>
+                        <div className="category-bar-track">
+                          <div className="category-bar-fill-wrap" style={{ width: `${totalPct}%` }}>
+                            <div
+                              className="category-bar-room"
+                              style={{ width: `${roomShare}%` }}
+                              title={`Room revenue: ${formatINR(roomVal)}`}
+                            />
+                            {extrasVal > 0 && (
+                              <div
+                                className="category-bar-extras"
+                                style={{ width: `${100 - roomShare}%` }}
+                                title={`Extras revenue: ${formatINR(extrasVal)}`}
+                              />
+                            )}
+                          </div>
+                        </div>
+                        <div className="category-bar-sub">
+                          {cat.room_nights_sold ?? 0} nights • {cat.occupancy_percentage ?? 0}% occ • RevPAR {formatINR(cat.revpar ?? 0)}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Room Master Table (Task 17) */}
-      <div className="admin-panel">
-        <div className="admin-panel-header">
-          <h3>Room Inventory Master</h3>
-          <button className="btn-primary" onClick={openAddModal}>+ Add New Room</button>
-        </div>
+      {/* 2. Room Master Table (Task 17) */}
+      {activeTab === 'rooms' && (
+        <div className="admin-panel">
+          <div className="admin-panel-header">
+            <h3>Room Inventory Master</h3>
+            <button className="btn-primary" onClick={openAddModal}>+ Add New Room</button>
+          </div>
 
-        <div className="ag-table-wrap">
-          <table className="ag-table">
-            <thead>
-              <tr>
-                <th>Room #</th>
-                <th>Suite Name</th>
-                <th>Category</th>
-                <th>Floor</th>
-                <th>Capacity</th>
-                <th>Tariff / Night</th>
-                <th>Status</th>
-                <th>Housekeeping</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rooms.map((room) => (
-                <tr key={room.id}>
-                  <td><strong>#{room.number}</strong></td>
-                  <td>{room.name}</td>
-                  <td>{room.type}</td>
-                  <td>Floor {room.floor}</td>
-                  <td>{room.maxOccupancy} Guests</td>
-                  <td>₹{room.tariff.toLocaleString('en-IN')}</td>
-                  <td>
-                    <span className={`ag-status-badge status-${room.status.toLowerCase()}`}>
-                      {room.status}
-                    </span>
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="btn-outline"
-                      disabled={hkBusyId === room.id || room.status === 'Occupied'}
-                      style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}
-                      onClick={async () => {
-                        if (!onToggleHousekeeping) return;
-                        setHkBusyId(room.id);
-                        try {
-                          await onToggleHousekeeping(room);
-                        } finally {
-                          setHkBusyId('');
-                        }
-                      }}
-                    >
-                      {room.status === 'Cleaning' ? '✓ Mark Clean' : '🧹 Set Cleaning'}
-                    </button>
-                  </td>
-                  <td style={{ display: 'flex', gap: '0.45rem' }}>
-                    <button className="btn-outline" style={{ padding: '0.35rem 0.8rem' }} onClick={() => openEditModal(room)}>
-                      Edit
-                    </button>
-                    <button
-                      className="btn-outline"
-                      style={{ padding: '0.35rem 0.8rem', borderColor: '#b91c1c', color: '#b91c1c' }}
-                      onClick={() => onDeleteRoom(room.id)}
-                    >
-                      Delete
-                    </button>
-                  </td>
+          <div className="ag-table-wrap">
+            <table className="ag-table">
+              <thead>
+                <tr>
+                  <th>Room #</th>
+                  <th>Suite Name</th>
+                  <th>Category</th>
+                  <th>Floor</th>
+                  <th>Capacity</th>
+                  <th>Tariff / Night</th>
+                  <th>Status</th>
+                  <th>Housekeeping</th>
+                  <th>Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Searchable Reservation History Table */}
-      <div className="admin-panel">
-        <div className="admin-panel-header">
-          <h3>Reservation History</h3>
-          <input
-            type="search"
-            className="admin-search-input"
-            placeholder="Search ID, guest, room, status..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
-
-        <div className="ag-table-wrap">
-          <table className="ag-table">
-            <thead>
-              <tr>
-                <th>Folio ID</th>
-                <th>Guest Name</th>
-                <th>Room</th>
-                <th>Check-In → Out</th>
-                <th>Meal Plan</th>
-                <th>Total (Pre-GST)</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredReservations.map((res) => {
-                const sub = (res.roomRate + res.mealRate) * res.nights + res.extras;
-                return (
-                  <tr key={res.id}>
-                    <td><strong>{res.id}</strong></td>
-                    <td>{res.guestName}</td>
-                    <td>#{res.roomNumber} ({res.roomName})</td>
-                    <td>{res.checkIn} → {res.checkOut}</td>
-                    <td>{res.mealPlan}</td>
-                    <td>₹{sub.toLocaleString('en-IN')}</td>
+              </thead>
+              <tbody>
+                {rooms.map((room) => (
+                  <tr key={room.id}>
+                    <td><strong>#{room.number}</strong></td>
+                    <td>{room.name}</td>
+                    <td>{room.type}</td>
+                    <td>Floor {room.floor}</td>
+                    <td>{room.maxOccupancy} Guests</td>
+                    <td>₹{room.tariff.toLocaleString('en-IN')}</td>
                     <td>
-                      <span className="ag-status-badge status-available">{res.status}</span>
+                      <span className={`ag-status-badge status-${room.status.toLowerCase()}`}>
+                        {room.status}
+                      </span>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn-outline"
+                        disabled={hkBusyId === room.id || room.status === 'Occupied'}
+                        style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}
+                        onClick={async () => {
+                          if (!onToggleHousekeeping) return;
+                          setHkBusyId(room.id);
+                          try {
+                            await onToggleHousekeeping(room);
+                          } finally {
+                            setHkBusyId('');
+                          }
+                        }}
+                      >
+                        {room.status === 'Cleaning' ? '✓ Mark Clean' : '🧹 Set Cleaning'}
+                      </button>
+                    </td>
+                    <td style={{ display: 'flex', gap: '0.45rem' }}>
+                      <button className="btn-outline" style={{ padding: '0.35rem 0.8rem' }} onClick={() => openEditModal(room)}>
+                        Edit
+                      </button>
+                      <button
+                        className="btn-outline"
+                        style={{ padding: '0.35rem 0.8rem', borderColor: '#b91c1c', color: '#b91c1c' }}
+                        onClick={() => onDeleteRoom(room.id)}
+                      >
+                        Delete
+                      </button>
                     </td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Live Registered Users Table */}
-      <div className="admin-panel">
-        <div className="admin-panel-header">
-          <div>
-            <h3>Registered Users (Live Database: {users.length})</h3>
-            {lastSyncedAt && (
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                Auto-syncing every 5s · Last synced: {lastSyncedAt.toLocaleTimeString()}
-              </span>
-            )}
+                ))}
+              </tbody>
+            </table>
           </div>
-          <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            {onRefreshLive && (
-              <button type="button" className="btn-outline" style={{ padding: '0.45rem 0.9rem' }} onClick={onRefreshLive}>
-                Refresh Live
-              </button>
-            )}
+        </div>
+      )}
+
+      {/* 3. Searchable Reservation History Table */}
+      {activeTab === 'reservations' && (
+        <div className="admin-panel">
+          <div className="admin-panel-header">
+            <h3>Reservation History</h3>
             <input
               type="search"
               className="admin-search-input"
-              placeholder="Search name, email, phone, role..."
-              value={userSearchQuery}
-              onChange={(e) => setUserSearchQuery(e.target.value)}
+              placeholder="Search ID, guest, room, status..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
-        </div>
 
-        <div className="ag-table-wrap">
-          <table className="ag-table">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Full Name</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Role</th>
-                <th>Registered At</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredUsers.length === 0 ? (
+          <div className="ag-table-wrap">
+            <table className="ag-table">
+              <thead>
                 <tr>
-                  <td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
-                    No registered users found.
-                  </td>
+                  <th>Folio ID</th>
+                  <th>Guest Name</th>
+                  <th>Room</th>
+                  <th>Check-In → Out</th>
+                  <th>Meal Plan</th>
+                  <th>Total (Pre-GST)</th>
+                  <th>Status</th>
                 </tr>
-              ) : (
-                filteredUsers.map((u) => (
-                  <tr key={u.id}>
-                    <td><strong>#{u.id}</strong></td>
-                    <td>{u.name}</td>
-                    <td>{u.email}</td>
-                    <td>{u.phone || '—'}</td>
-                    <td>
-                      <span className={`ag-status-badge ${u.role === 'admin' ? 'status-occupied' : 'status-available'}`}>
-                        {u.role}
-                      </span>
-                    </td>
-                    <td>{u.created_at || '—'}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {filteredReservations.map((res) => {
+                  const sub = (res.roomRate + res.mealRate) * res.nights + res.extras;
+                  return (
+                    <tr key={res.id}>
+                      <td><strong>{res.id}</strong></td>
+                      <td>{res.guestName}</td>
+                      <td>#{res.roomNumber} ({res.roomName})</td>
+                      <td>{res.checkIn} → {res.checkOut}</td>
+                      <td>{res.mealPlan}</td>
+                      <td>₹{sub.toLocaleString('en-IN')}</td>
+                      <td>
+                        <span className="ag-status-badge status-available">{res.status}</span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* 4. Live Registered Users Table */}
+      {activeTab === 'users' && (
+        <div className="admin-panel">
+          <div className="admin-panel-header">
+            <div>
+              <h3>Registered Users (Live Database: {users.length})</h3>
+              {lastSyncedAt && (
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  Auto-syncing every 5s · Last synced: {lastSyncedAt.toLocaleTimeString()}
+                </span>
+              )}
+            </div>
+            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              {onRefreshLive && (
+                <button type="button" className="btn-outline" style={{ padding: '0.45rem 0.9rem' }} onClick={onRefreshLive}>
+                  Refresh Live
+                </button>
+              )}
+              <input
+                type="search"
+                className="admin-search-input"
+                placeholder="Search name, email, phone, role..."
+                value={userSearchQuery}
+                onChange={(e) => setUserSearchQuery(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="ag-table-wrap">
+            <table className="ag-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Full Name</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Role</th>
+                  <th>Registered At</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredUsers.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
+                      No registered users found.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredUsers.map((u) => (
+                    <tr key={u.id}>
+                      <td><strong>#{u.id}</strong></td>
+                      <td>{u.name}</td>
+                      <td>{u.email}</td>
+                      <td>{u.phone || '—'}</td>
+                      <td>
+                        <span className={`ag-status-badge ${u.role === 'admin' ? 'status-occupied' : 'status-available'}`}>
+                          {u.role}
+                        </span>
+                      </td>
+                      <td>{u.created_at || '—'}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Add / Edit Room Modal (Task 17) */}
       {modalOpen && (

@@ -19,6 +19,7 @@ export default function HomePage({ onSearchRooms, onNavigate, onOpenGalleryItem 
   const [activeSanctuaryId, setActiveSanctuaryId] = useState(
     SIGNATURE_SANCTUARIES[0].id
   );
+  const [galleryOffset, setGalleryOffset] = useState(0);
 
   const videoRef = useRef(null);
   const [isPaused, setIsPaused] = useState(false);
@@ -27,6 +28,31 @@ export default function HomePage({ onSearchRooms, onNavigate, onOpenGalleryItem 
   // Custom round cursor refs (uses rAF for smooth lag-free tracking)
   const cursorDotRef = useRef(null);
   const cursorRingRef = useRef(null);
+
+  // Auto-advance Signature Sanctuaries every 2 seconds without user interaction
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setActiveSanctuaryId((prevId) => {
+        const currentIndex = SIGNATURE_SANCTUARIES.findIndex(
+          (item) => item.id === prevId
+        );
+        const nextIndex = (currentIndex + 1) % SIGNATURE_SANCTUARIES.length;
+        return SIGNATURE_SANCTUARIES[nextIndex].id;
+      });
+    }, 2000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  // Rotate the 6 Inside Aurelia Grand gallery images every 2 seconds
+  useEffect(() => {
+    if (GALLERY_ITEMS.length === 0) return;
+    const galleryInterval = setInterval(() => {
+      setGalleryOffset((prev) => (prev + 1) % GALLERY_ITEMS.length);
+    }, 2000);
+
+    return () => clearInterval(galleryInterval);
+  }, []);
 
   useEffect(() => {
     const isTouch = window.matchMedia('(pointer: coarse)').matches;
@@ -126,6 +152,12 @@ export default function HomePage({ onSearchRooms, onNavigate, onOpenGalleryItem 
     e.preventDefault();
     onSearchRooms(search);
   };
+
+  // Keep exactly 6 slots visible and rotate the items every 2 seconds
+  const visibleGalleryItems = Array.from(
+    { length: Math.min(6, GALLERY_ITEMS.length) },
+    (_, i) => GALLERY_ITEMS[(i + galleryOffset) % GALLERY_ITEMS.length]
+  );
 
   return (
     <div className="hp-wrapper">
@@ -267,10 +299,10 @@ export default function HomePage({ onSearchRooms, onNavigate, onOpenGalleryItem 
         <div className="ag-amenities-grid">
           {AMENITIES_SHOWCASE.map((item, idx) => (
             <div
-  className="ag-amenity-card"
-  key={item.id || idx}
-  onClick={() => setSelectedService(item)}
->
+              className="ag-amenity-card"
+              key={item.id || idx}
+              onClick={() => setSelectedService(item)}
+            >
               <div className="ag-amenity-img-wrap">
                 <img src={item.image} alt={item.title} className="ag-amenity-img" />
                 <span className="ag-amenity-icon-badge">{item.icon}</span>
@@ -285,7 +317,7 @@ export default function HomePage({ onSearchRooms, onNavigate, onOpenGalleryItem 
         </div>
       </section>
 
-      {/* 4. Interactive Expanding Sanctuary Showcase */}
+      {/* 4. Interactive Expanding Sanctuary Showcase (Auto-slides every 2s) */}
       <section className="ag-showcase-section">
         <div className="ag-showcase-header ag-reveal">
           <span className="ag-eyebrow ag-eyebrow-light">Accommodations</span>
@@ -345,7 +377,7 @@ export default function HomePage({ onSearchRooms, onNavigate, onOpenGalleryItem 
         </div>
       </section>
 
-      {/* 5. Balanced 3x2 Photo Gallery Grid with Always-Visible Service Badges */}
+      {/* 5. Balanced 3x2 Photo Gallery Grid (Rotates every 2s inside these 6 places) */}
       <section className="ag-container ag-gallery-section">
         <div className="ag-section-title ag-reveal">
           <span className="ag-eyebrow">Visual Journal</span>
@@ -353,7 +385,7 @@ export default function HomePage({ onSearchRooms, onNavigate, onOpenGalleryItem 
         </div>
 
         <div className="ag-gallery-grid">
-          {GALLERY_ITEMS.map((item, idx) => {
+          {visibleGalleryItems.map((item, idx) => {
             const serviceList = Array.isArray(item.services)
               ? item.services
               : typeof item.services === 'string'
@@ -362,9 +394,8 @@ export default function HomePage({ onSearchRooms, onNavigate, onOpenGalleryItem 
 
             return (
               <div
-                className="ag-gallery-item ag-reveal"
-                style={{ transitionDelay: `${(idx % 3) * 100}ms` }}
-                key={item.id}
+                className="ag-gallery-item ag-reveal is-visible"
+                key={`slot-${idx}`}
                 onClick={() => onOpenGalleryItem(item)}
               >
                 <img src={item.url} alt={item.title} />
@@ -427,9 +458,6 @@ export default function HomePage({ onSearchRooms, onNavigate, onOpenGalleryItem 
               <p className="ag-modal-desc">{selectedService.fullDesc}</p>
 
               <div className="ag-modal-meta">
-                <div>
-                  <strong>Timings:</strong> {selectedService.timings}
-                </div>
                 <div>
                   <strong>Location:</strong> {selectedService.location}
                 </div>
