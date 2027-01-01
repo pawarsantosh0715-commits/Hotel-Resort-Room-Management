@@ -124,6 +124,9 @@ final class Database
         }
         // Strip UTF-8 BOM if present (e.g. from PowerShell Out-File).
         $sql = preg_replace('/^\xEF\xBB\xBF/', '', $sql) ?? $sql;
+        // Ensure dump imports into the configured DB_NAME (e.g. Railway 'railway') rather than a hardcoded local DB name.
+        $sql = preg_replace('/^\s*CREATE\s+DATABASE\b[^;]*;/im', '', $sql) ?? $sql;
+        $sql = preg_replace('/^\s*USE\s+`?[^`;]+`?\s*;/im', '', $sql) ?? $sql;
 
         $bootstrapPdo = new PDO("mysql:host={$host};port={$port};charset=utf8mb4", $user, $pass, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -131,6 +134,14 @@ final class Database
         ]);
         $bootstrapPdo->exec("CREATE DATABASE IF NOT EXISTS `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;");
         $bootstrapPdo->exec("USE `{$dbName}`;");
+
+        // Never overwrite an already-initialized live database (e.g. when a 2nd PC connects to Railway).
+        $hasRoomsTable = (bool) $bootstrapPdo->query("SHOW TABLES LIKE 'rooms'")->fetchColumn();
+        if ($hasRoomsTable) {
+            file_put_contents($hashPath, $currentHash);
+            return;
+        }
+
         $bootstrapPdo->exec($sql);
 
         file_put_contents($hashPath, $currentHash);

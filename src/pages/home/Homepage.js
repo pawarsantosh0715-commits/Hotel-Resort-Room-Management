@@ -55,7 +55,7 @@ export default function HomePage({ onSearchRooms, onNavigate, onOpenGalleryItem 
   }, []);
 
   useEffect(() => {
-    const isTouch = window.matchMedia('(pointer: coarse)').matches;
+    const isTouch = Boolean(window.matchMedia?.('(pointer: coarse)')?.matches);
     if (isTouch) return;
 
     let mouseX = -100;
