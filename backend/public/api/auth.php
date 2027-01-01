@@ -111,18 +111,26 @@ try {
     $password = (string) ($payload['password'] ?? '');
     $role = in_array(($payload['role'] ?? 'guest'), ['guest', 'admin'], true) ? (string) $payload['role'] : 'guest';
 
-    if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        authJson(400, ['error' => 'Please enter a valid email address.']);
+    if ($email === '' || strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        authJson(400, ['error' => 'Please enter a valid email address (max 150 characters).']);
     }
 
     if ($action === 'register') {
         $name = trim((string) ($payload['name'] ?? ''));
         $phone = trim((string) ($payload['phone'] ?? ''));
-        if ($name === '') {
-            authJson(400, ['error' => 'Full name is required.']);
+        $phoneDigits = preg_replace('/\D+/', '', $phone) ?? '';
+
+        if (strlen($name) < 3 || strlen($name) > 60 || !preg_match('/^[A-Za-z][A-Za-z\s.\'-]{2,59}$/', $name)) {
+            authJson(400, ['error' => 'Full name must be 3–60 characters and contain only letters.']);
         }
-        if (strlen($password) < 6) {
-            authJson(400, ['error' => 'Password must be at least 6 characters long.']);
+        if (strlen($phoneDigits) < 10 || strlen($phoneDigits) > 13 || str_starts_with($phoneDigits, '0')) {
+            authJson(400, ['error' => 'Please enter a valid 10-digit phone number (cannot start with 0).']);
+        }
+        if (strlen($password) < 6 || strlen($password) > 64) {
+            authJson(400, ['error' => 'Password must be between 6 and 64 characters long.']);
+        }
+        if (!preg_match('/^(?=.*[A-Za-z])(?=.*\d).{6,64}$/', $password)) {
+            authJson(400, ['error' => 'Password must include at least 1 letter and 1 number.']);
         }
 
         $check = $db->prepare('SELECT id FROM users WHERE email = :email');

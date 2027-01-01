@@ -39,7 +39,18 @@ export default function AuthPage({ onAuthSuccess, onNavigate }) {
   const handleChange = (e) => {
     setError('');
     setSuccess('');
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    if (name === 'phone') {
+      const cleaned = value.replace(/\D/g, '').slice(0, 10);
+      setForm({ ...form, phone: cleaned });
+      return;
+    }
+    if (name === 'name') {
+      const cleaned = value.replace(/[^A-Za-z\s.'-]/g, '').slice(0, 60);
+      setForm({ ...form, name: cleaned });
+      return;
+    }
+    setForm({ ...form, [name]: value });
   };
 
   const switchMode = (nextMode) => {
@@ -67,8 +78,29 @@ export default function AuthPage({ onAuthSuccess, onNavigate }) {
 
     // 1. REGISTER FLOW
     if (mode === 'register') {
-      if (form.password.length < 6) {
-        setError('Password must be at least 6 characters long.');
+      const trimmedName = form.name.trim();
+      const trimmedEmail = form.email.trim().toLowerCase();
+      const trimmedPhone = form.phone.trim();
+      const phoneDigits = trimmedPhone.replace(/\D/g, '');
+
+      if (trimmedName.length < 3 || trimmedName.length > 60 || !/^[A-Za-z][A-Za-z\s.'-]{2,59}$/.test(trimmedName)) {
+        setError('Full Name must be 3–60 characters long and contain only letters.');
+        return;
+      }
+      if (trimmedEmail.length > 150 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmedEmail)) {
+        setError('Please enter a valid email address (max 150 characters).');
+        return;
+      }
+      if (phoneDigits.length !== 10 || /^0/.test(phoneDigits)) {
+        setError('Please enter a valid 10-digit phone number (cannot start with 0).');
+        return;
+      }
+      if (form.password.length < 6 || form.password.length > 64) {
+        setError('Password must be between 6 and 64 characters.');
+        return;
+      }
+      if (!/(?=.*[A-Za-z])(?=.*\d)/.test(form.password)) {
+        setError('Password must include at least 1 letter and 1 number.');
         return;
       }
       if (form.password !== form.confirmPassword) {
@@ -78,9 +110,9 @@ export default function AuthPage({ onAuthSuccess, onNavigate }) {
 
       try {
         const newUser = await registerUser({
-          name: form.name.trim(),
-          email: form.email.trim(),
-          phone: form.phone.trim(),
+          name: trimmedName,
+          email: trimmedEmail,
+          phone: trimmedPhone,
           password: form.password,
           role,
         });
@@ -230,9 +262,11 @@ export default function AuthPage({ onAuthSuccess, onNavigate }) {
                 <input
                   type="text"
                   name="name"
-                  placeholder="Enter your full name"
+                  placeholder="Enter your full name (min 3 letters)"
                   value={form.name}
                   onChange={handleChange}
+                  minLength={3}
+                  maxLength={60}
                   required
                 />
               </div>
@@ -259,6 +293,7 @@ export default function AuthPage({ onAuthSuccess, onNavigate }) {
                   placeholder="name@domain.com"
                   value={form.email}
                   onChange={handleChange}
+                  maxLength={150}
                   required
                 />
               </div>
@@ -270,9 +305,11 @@ export default function AuthPage({ onAuthSuccess, onNavigate }) {
                 <input
                   type="tel"
                   name="phone"
-                  placeholder="+91 98765 43210"
+                  placeholder="Enter 10-digit mobile number"
                   value={form.phone}
                   onChange={handleChange}
+                  minLength={10}
+                  maxLength={10}
                   required
                 />
               </div>
@@ -284,9 +321,11 @@ export default function AuthPage({ onAuthSuccess, onNavigate }) {
                 <input
                   type={showPassword ? 'text' : 'password'}
                   name="password"
-                  placeholder="Enter password"
+                  placeholder={mode === 'register' ? '6–64 chars (letters & numbers)' : 'Enter password'}
                   value={form.password}
                   onChange={handleChange}
+                  minLength={mode === 'register' ? 6 : 4}
+                  maxLength={64}
                   required
                   style={{ paddingRight: '4rem' }}
                 />
@@ -369,6 +408,8 @@ export default function AuthPage({ onAuthSuccess, onNavigate }) {
                   placeholder="Re-enter password"
                   value={form.confirmPassword}
                   onChange={handleChange}
+                  minLength={6}
+                  maxLength={64}
                   required
                 />
               </div>
