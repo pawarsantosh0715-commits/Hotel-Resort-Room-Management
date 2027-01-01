@@ -4,6 +4,7 @@ import {
   deleteBackendRoom,
   fetchAvailableRooms,
   fetchReceptionData,
+  fetchRegisteredUsers,
   fetchReservationsData,
   mapBackendReservation,
   mapBackendRoom,
@@ -53,6 +54,8 @@ export default function App() {
   const [activePage, setActivePage] = useState(getInitialPage);
   const [rooms, setRooms] = useState([]);
   const [reservations, setReservations] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [loadingData, setLoadingData] = useState(true);
   const [syncError, setSyncError] = useState('');
   const [selectedGalleryItem, setSelectedGalleryItem] = useState(null);
@@ -125,9 +128,10 @@ export default function App() {
 
   const refreshLiveData = useCallback(async () => {
     try {
-      const [reception, resData] = await Promise.all([
+      const [reception, resData, usersData] = await Promise.all([
         fetchReceptionData(),
         fetchReservationsData(),
+        fetchRegisteredUsers(),
       ]);
 
       setRooms(Array.isArray(reception?.rooms) ? reception.rooms.map(mapBackendRoom) : []);
@@ -136,9 +140,11 @@ export default function App() {
           ? resData.reservations.map(mapBackendReservation)
           : []
       );
+      setUsers(Array.isArray(usersData?.users) ? usersData.users : []);
+      setLastSyncedAt(new Date());
       setSyncError('');
     } catch (err) {
-      setSyncError('Live database se connect nahi ho pa raha. XAMPP Apache (port 8080) check karein.');
+      setSyncError('Live database se connect nahi ho pa raha. XAMPP Apache (port 8080) ya server IP check karein.');
     } finally {
       setLoadingData(false);
     }
@@ -146,8 +152,20 @@ export default function App() {
 
   useEffect(() => {
     refreshLiveData();
-    const timer = setInterval(refreshLiveData, 15000);
-    return () => clearInterval(timer);
+    const timer = setInterval(refreshLiveData, 5000);
+    const onFocus = () => refreshLiveData();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshLiveData();
+      }
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [refreshLiveData]);
 
   const handleSearchRooms = async (search) => {
@@ -200,6 +218,7 @@ export default function App() {
     } catch {
       // ignore storage errors
     }
+    refreshLiveData();
     setShowPreloader(true);
 
     // If an admin logs in while trying to access Admin & KPI, go straight to admin
@@ -369,6 +388,9 @@ return (
           <AdminManagerPage
             rooms={rooms}
             reservations={reservations}
+            users={users}
+            lastSyncedAt={lastSyncedAt}
+            onRefreshLive={refreshLiveData}
             onSaveRoom={handleSaveRoom}
             onDeleteRoom={handleDeleteRoom}
             onToggleHousekeeping={handleToggleHousekeeping}
