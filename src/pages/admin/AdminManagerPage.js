@@ -48,11 +48,15 @@ function formatCompactINR(value) {
 export default function AdminManagerPage({
   rooms,
   reservations,
+  users = [],
+  lastSyncedAt = null,
+  onRefreshLive,
   onSaveRoom,
   onDeleteRoom,
   onToggleHousekeeping,
 }) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [userSearchQuery, setUserSearchQuery] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState(null);
   const [form, setForm] = useState(EMPTY_ROOM);
@@ -347,6 +351,16 @@ export default function AdminManagerPage({
       r.guestName.toLowerCase().includes(q) ||
       r.roomNumber.toLowerCase().includes(q) ||
       r.status.toLowerCase().includes(q)
+    );
+  });
+
+  const filteredUsers = users.filter((u) => {
+    const q = userSearchQuery.toLowerCase();
+    return (
+      String(u.name || '').toLowerCase().includes(q) ||
+      String(u.email || '').toLowerCase().includes(q) ||
+      String(u.phone || '').toLowerCase().includes(q) ||
+      String(u.role || '').toLowerCase().includes(q)
     );
   });
 
@@ -890,6 +904,73 @@ export default function AdminManagerPage({
                   </tr>
                 );
               })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Live Registered Users Table */}
+      <div className="admin-panel">
+        <div className="admin-panel-header">
+          <div>
+            <h3>Registered Users (Live Database: {users.length})</h3>
+            {lastSyncedAt && (
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                Auto-syncing every 5s · Last synced: {lastSyncedAt.toLocaleTimeString()}
+              </span>
+            )}
+          </div>
+          <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            {onRefreshLive && (
+              <button type="button" className="btn-outline" style={{ padding: '0.45rem 0.9rem' }} onClick={onRefreshLive}>
+                Refresh Live
+              </button>
+            )}
+            <input
+              type="search"
+              className="admin-search-input"
+              placeholder="Search name, email, phone, role..."
+              value={userSearchQuery}
+              onChange={(e) => setUserSearchQuery(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="ag-table-wrap">
+          <table className="ag-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Role</th>
+                <th>Registered At</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredUsers.length === 0 ? (
+                <tr>
+                  <td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
+                    No registered users found.
+                  </td>
+                </tr>
+              ) : (
+                filteredUsers.map((u) => (
+                  <tr key={u.id}>
+                    <td><strong>#{u.id}</strong></td>
+                    <td>{u.name}</td>
+                    <td>{u.email}</td>
+                    <td>{u.phone || '—'}</td>
+                    <td>
+                      <span className={`ag-status-badge ${u.role === 'admin' ? 'status-occupied' : 'status-available'}`}>
+                        {u.role}
+                      </span>
+                    </td>
+                    <td>{u.created_at || '—'}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

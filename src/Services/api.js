@@ -1,9 +1,15 @@
-const isServedFromXampp = window.location.pathname.includes('/Hotel-Resort-Room-Management');
-const DEFAULT_API_BASE = isServedFromXampp
-  ? '/Hotel-Resort-Room-Management/backend/public/api'
-  : 'http://localhost:8080/Hotel-Resort-Room-Management/backend/public/api';
+function resolveDefaultApiBase() {
+  const { protocol, hostname, pathname, port } = window.location;
+  if (pathname.includes('/Hotel-Resort-Room-Management')) {
+    return '/Hotel-Resort-Room-Management/backend/public/api';
+  }
+  if (port === '3000' || port === '3001') {
+    return `${protocol}//${hostname}:8080/Hotel-Resort-Room-Management/backend/public/api`;
+  }
+  return '/backend/public/api';
+}
 
-export const API_BASE = process.env.REACT_APP_API_URL || DEFAULT_API_BASE;
+export const API_BASE = process.env.REACT_APP_API_URL || resolveDefaultApiBase();
 
 const STATUS_MAP = {
   available: 'Available',
@@ -140,6 +146,7 @@ export function mapBackendReservation(row) {
 export async function fetchReceptionData() {
   const res = await fetch(`${API_BASE}/reception.php`, {
     headers: { Accept: 'application/json' },
+    cache: 'no-store',
   });
   if (!res.ok) {
     throw new Error(`Reception API failed (${res.status})`);
@@ -150,9 +157,21 @@ export async function fetchReceptionData() {
 export async function fetchReservationsData() {
   const res = await fetch(`${API_BASE}/reservations.php`, {
     headers: { Accept: 'application/json' },
+    cache: 'no-store',
   });
   if (!res.ok) {
     throw new Error(`Reservations API failed (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function fetchRegisteredUsers() {
+  const res = await fetch(`${API_BASE}/auth.php`, {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    throw new Error(`Users API failed (${res.status})`);
   }
   return res.json();
 }
@@ -373,6 +392,7 @@ export async function fetchAnalyticsData({ startDate = '', endDate = '' } = {}) 
   const qs = params.toString();
   const res = await fetch(`${API_BASE}/analytics.php${qs ? `?${qs}` : ''}`, {
     headers: { Accept: 'application/json' },
+    cache: 'no-store',
   });
   const data = await res.json();
   if (!res.ok) {
