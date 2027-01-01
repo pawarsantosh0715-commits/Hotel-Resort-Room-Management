@@ -156,66 +156,139 @@ export default function BookingPage({
 
   // ── VIEW 3: Confirmation Slip (shown AFTER payment) ──
   if (confirmedSlip) {
+    const isPaid = confirmedSlip.paymentStatus === 'Paid';
+    const slipRoomTotal = (confirmedSlip.roomRate || 0) * (confirmedSlip.nights || 1);
+    const slipMealTotal = (confirmedSlip.mealRate || 0) * (confirmedSlip.nights || 1);
+    const slipExtrasTotal = confirmedSlip.extras || 0;
+    const slipGst = confirmedSlip.gstAmount ?? Math.max(0, Number(confirmedSlip.totalAmount) - (slipRoomTotal + slipMealTotal + slipExtrasTotal));
+    const issuedDate = new Date().toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+
     return (
-      <section className="ag-container">
-        <div className="ag-section-title">
+      <section className="ag-container confirm-slip-page">
+        <div className="ag-section-title no-print">
           <span className="ag-eyebrow">Booking Confirmed</span>
           <h2>Instant Reservation Confirmation Slip</h2>
         </div>
 
-        <div className="booking-form-card" style={{ maxWidth: '720px', margin: '0 auto' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(20, 40, 32, 0.12)', paddingBottom: '1rem', marginBottom: '1.25rem' }}>
+        <article className="confirm-slip-card">
+          {/* Resort Header Banner */}
+          <header className="confirm-slip-banner">
             <div>
-              <div style={{ fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--gold)', fontWeight: 700 }}>
-                Booking Reference
-              </div>
-              <div style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '1.75rem', fontWeight: 700, color: 'var(--forest)' }}>
-                {confirmedSlip.bookingReference}
+              <div className="confirm-slip-brand">Aurelia Grand</div>
+              <div className="confirm-slip-tagline">
+                Resort &amp; Spa &bull; Coastal Highway, Gujarat &bull; +91 261 555 0199
               </div>
             </div>
-            <span className="ag-status-badge status-available">
-              ● {confirmedSlip.paymentStatus === 'Paid' ? 'Paid & Confirmed' : 'Pay at Check-in'}
-            </span>
-          </div>
+            <div className="confirm-slip-banner-right">
+              <span className={`confirm-status-pill ${isPaid ? 'is-paid' : 'is-pending'}`}>
+                <span aria-hidden="true">&#10003;</span>{' '}
+                {isPaid ? 'Paid & Confirmed' : 'Confirmed · Pay at Check-In'}
+              </span>
+              <span className="confirm-slip-issued">Issued: {issuedDate}</span>
+            </div>
+          </header>
 
-          <div className="form-grid-2" style={{ gap: '0.9rem', marginBottom: '1.25rem' }}>
-            <div><strong>Guest Name:</strong> {confirmedSlip.guestName}</div>
-            <div><strong>Email:</strong> {confirmedSlip.email}</div>
-            <div><strong>Phone:</strong> {confirmedSlip.phone}</div>
-            <div><strong>ID Proof:</strong> {confirmedSlip.idProof}</div>
-            <div><strong>Room:</strong> #{confirmedSlip.roomNumber} — {confirmedSlip.roomName}</div>
-            <div><strong>Meal Plan:</strong> {confirmedSlip.mealPlan}</div>
-            <div><strong>Check-In:</strong> {confirmedSlip.checkIn}</div>
-            <div><strong>Check-Out:</strong> {confirmedSlip.checkOut} ({confirmedSlip.nights} Night{confirmedSlip.nights > 1 ? 's' : ''})</div>
-            <div><strong>Payment Method:</strong> {confirmedSlip.paymentMethod}</div>
-            <div><strong>Payment Status:</strong> {confirmedSlip.paymentStatus}</div>
-          </div>
-
-          {/* Fixed contrast for total amount box */}
-          <div
-            style={{
-              background: '#f4f1ea',
-              color: '#172722',
-              padding: '1rem 1.25rem',
-              borderRadius: '10px',
-              marginBottom: '1.5rem',
-              border: '1px solid rgba(23, 39, 34, 0.12)',
-            }}
-          >
-            <div className="summary-row" style={{ marginBottom: '0.4rem', color: '#172722' }}>
-              <span>Estimated Total (incl. GST)</span>
-              <strong style={{ color: '#172722', fontSize: '1.15rem' }}>
-                ₹{Number(confirmedSlip.totalAmount).toLocaleString('en-IN')}
-              </strong>
+          {/* Booking Reference Strip */}
+          <div className="confirm-ref-strip">
+            <div>
+              <div className="confirm-meta-label">Booking Reference</div>
+              <div className="confirm-ref-code">{confirmedSlip.bookingReference}</div>
             </div>
             {confirmedSlip.billNumber && (
-              <div style={{ fontSize: '0.82rem', color: '#5d6864' }}>
-                Folio Bill #: {confirmedSlip.billNumber}
+              <div className="confirm-ref-right">
+                <div className="confirm-meta-label">Folio Bill No.</div>
+                <div className="confirm-bill-no">{confirmedSlip.billNumber}</div>
               </div>
             )}
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
+          {/* Check-In / Check-Out Stay Timeline */}
+          <div className="confirm-timeline">
+            <div className="timeline-point">
+              <span className="confirm-meta-label">Check-In</span>
+              <strong>{confirmedSlip.checkIn}</strong>
+              <span className="timeline-time">From 2:00 PM</span>
+            </div>
+            <div className="timeline-bridge">
+              <span className="timeline-line" />
+              <span className="timeline-nights">
+                {confirmedSlip.nights} Night{confirmedSlip.nights > 1 ? 's' : ''}
+              </span>
+              <span className="timeline-line" />
+            </div>
+            <div className="timeline-point is-end">
+              <span className="confirm-meta-label">Check-Out</span>
+              <strong>{confirmedSlip.checkOut}</strong>
+              <span className="timeline-time">Until 11:00 AM</span>
+            </div>
+          </div>
+
+          {/* Guest & Suite Two-Column Details */}
+          <div className="confirm-details-grid">
+            <div className="confirm-info-box">
+              <h3>Guest Information</h3>
+              <dl className="confirm-dl">
+                <div><dt>Guest Name</dt><dd>{confirmedSlip.guestName}</dd></div>
+                <div><dt>Email</dt><dd>{confirmedSlip.email}</dd></div>
+                <div><dt>Phone</dt><dd>{confirmedSlip.phone}</dd></div>
+                <div><dt>ID Proof</dt><dd>{confirmedSlip.idProof}</dd></div>
+              </dl>
+            </div>
+
+            <div className="confirm-info-box">
+              <h3>Suite &amp; Payment</h3>
+              <dl className="confirm-dl">
+                <div><dt>Suite / Room</dt><dd>#{confirmedSlip.roomNumber} — {confirmedSlip.roomName}</dd></div>
+                <div><dt>Meal Plan</dt><dd>{confirmedSlip.mealPlan}</dd></div>
+                <div><dt>Guests</dt><dd>{confirmedSlip.guests || 2}</dd></div>
+                <div><dt>Payment</dt><dd>{confirmedSlip.paymentMethod} ({confirmedSlip.paymentStatus})</dd></div>
+              </dl>
+            </div>
+          </div>
+
+          {/* Itemized Payment Summary */}
+          <div className="confirm-price-box">
+            <h3>Payment Summary</h3>
+            <div className="confirm-price-row">
+              <span>Room Tariff ({confirmedSlip.nights} night{confirmedSlip.nights > 1 ? 's' : ''})</span>
+              <span>₹{slipRoomTotal.toLocaleString('en-IN')}</span>
+            </div>
+            <div className="confirm-price-row">
+              <span>Meal Plan ({confirmedSlip.mealPlan})</span>
+              <span>₹{slipMealTotal.toLocaleString('en-IN')}</span>
+            </div>
+            {slipExtrasTotal > 0 && (
+              <div className="confirm-price-row">
+                <span>Selected Add-Ons</span>
+                <span>₹{slipExtrasTotal.toLocaleString('en-IN')}</span>
+              </div>
+            )}
+            <div className="confirm-price-row">
+              <span>GST &amp; Taxes</span>
+              <span>₹{Number(slipGst).toLocaleString('en-IN')}</span>
+            </div>
+            <div className="confirm-price-total">
+              <span>{isPaid ? 'Total Paid (incl. GST)' : 'Total Payable (incl. GST)'}</span>
+              <strong>₹{Number(confirmedSlip.totalAmount).toLocaleString('en-IN')}</strong>
+            </div>
+          </div>
+
+          {/* Footer Note */}
+          <footer className="confirm-slip-footer">
+            <p>
+              Please present a valid government-issued photo ID along with this confirmation slip at reception upon arrival.
+            </p>
+            <p className="confirm-slip-signoff">
+              Thank you for choosing Aurelia Grand Resort &amp; Spa &bull; GSTIN: 24AAECA1234F1Z5
+            </p>
+          </footer>
+
+          {/* Screen-only Action Buttons */}
+          <div className="confirm-slip-actions no-print">
             {onGoToFolio && (
               <button type="button" className="btn-primary" onClick={onGoToFolio}>
                 Open Guest Folio &amp; GST Bill
@@ -228,7 +301,7 @@ export default function BookingPage({
               Make Another Booking
             </button>
           </div>
-        </div>
+        </article>
       </section>
     );
   }

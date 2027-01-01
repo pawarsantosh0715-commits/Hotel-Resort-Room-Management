@@ -146,3 +146,339 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ── Luxury Instant Reservation Confirmation Slip ── */
+.confirm-slip-card {
+  max-width: 780px;
+  margin: 0 auto;
+  background: #ffffff;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(197, 164, 109, 0.45);
+  box-shadow: 0 22px 54px rgba(19, 42, 36, 0.12);
+}
+
+.confirm-slip-banner {
+  background: linear-gradient(135deg, #132a24 0%, #1d4036 100%);
+  color: #f8f5ee;
+  padding: 1.8rem 2.1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  border-bottom: 3px solid var(--gold);
+}
+
+.confirm-slip-brand {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 2.15rem;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+}
+
+.confirm-slip-tagline {
+  margin-top: 0.25rem;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.78);
+  letter-spacing: 0.03em;
+}
+
+.confirm-slip-banner-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+.confirm-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.confirm-status-pill.is-paid {
+  background: #dcfce7;
+  color: #14532d;
+  border: 1px solid #86efac;
+}
+
+.confirm-status-pill.is-pending {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.confirm-slip-issued {
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.confirm-ref-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1.25rem 2.1rem;
+  background: #faf6ee;
+  border-bottom: 1px dashed rgba(197, 164, 109, 0.55);
+}
+
+.confirm-meta-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  color: var(--gold-dark);
+}
+
+.confirm-ref-code {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: var(--forest);
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+}
+
+.confirm-ref-right {
+  text-align: right;
+}
+
+.confirm-bill-no {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--forest);
+}
+
+/* Check-in -> Nights -> Check-out Timeline */
+.confirm-timeline {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.35rem 2.1rem 0.5rem;
+}
+
+.timeline-point {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.timeline-point.is-end {
+  text-align: right;
+}
+
+.timeline-point strong {
+  font-size: 1.05rem;
+  color: var(--forest);
+}
+
+.timeline-time {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.timeline-bridge {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.timeline-line {
+  flex: 1;
+  height: 1px;
+  background: rgba(19, 42, 36, 0.22);
+}
+
+.timeline-nights {
+  padding: 0.22rem 0.75rem;
+  border-radius: 999px;
+  background: var(--forest);
+  color: var(--gold);
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Two-Column Details */
+.confirm-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem;
+  padding: 1.15rem 2.1rem;
+}
+
+.confirm-info-box {
+  background: #f9faf9;
+  border: 1px solid rgba(19, 42, 36, 0.08);
+  border-radius: 14px;
+  padding: 1rem 1.15rem;
+}
+
+.confirm-info-box h3,
+.confirm-price-box h3 {
+  margin: 0 0 0.7rem;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--forest);
+  font-weight: 700;
+}
+
+.confirm-dl {
+  margin: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.confirm-dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.confirm-dl dt {
+  color: var(--text-muted);
+}
+
+.confirm-dl dd {
+  margin: 0;
+  font-weight: 600;
+  color: #172722;
+  text-align: right;
+}
+
+/* Payment Summary Box */
+.confirm-price-box {
+  margin: 0.2rem 2.1rem 1.25rem;
+  background: #f7f4ec;
+  border: 1px solid rgba(197, 164, 109, 0.45);
+  border-radius: 14px;
+  padding: 1.1rem 1.25rem;
+}
+
+.confirm-price-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  color: #2f3c38;
+  padding: 0.28rem 0;
+}
+
+.confirm-price-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 0.65rem;
+  padding-top: 0.75rem;
+  border-top: 2px solid var(--forest);
+  color: var(--forest);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.confirm-price-total strong {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.65rem;
+  color: var(--forest);
+}
+
+.confirm-slip-footer {
+  padding: 0 2.1rem 1.5rem;
+  text-align: center;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.confirm-slip-footer p {
+  margin: 0.2rem 0;
+}
+
+.confirm-slip-signoff {
+  font-weight: 600;
+  color: var(--forest);
+}
+
+.confirm-slip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+  padding: 0 2.1rem 1.9rem;
+}
+
+@media (max-width: 640px) {
+  .confirm-slip-banner,
+  .confirm-ref-strip,
+  .confirm-timeline,
+  .confirm-details-grid,
+  .confirm-slip-footer,
+  .confirm-slip-actions {
+    padding-inline: 1.25rem;
+  }
+
+  .confirm-price-box {
+    margin-inline: 1.25rem;
+  }
+
+  .confirm-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .confirm-slip-banner-right,
+  .confirm-ref-right {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print,
+  .ag-navbar,
+  .ag-footer,
+  nav,
+  footer.ag-footer {
+    display: none !important;
+  }
+
+  .confirm-slip-page {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+
+  .confirm-slip-card {
+    max-width: none;
+    box-shadow: none;
+    border: 1px solid #c5a46d;
+    border-radius: 12px;
+  }
+
+  .confirm-slip-banner {
+    background: #132a24 !important;
+    color: #ffffff !important;
+  }
+}
