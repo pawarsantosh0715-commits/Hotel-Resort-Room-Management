@@ -107,9 +107,15 @@ try {
     }
 
     $action = strtolower(trim((string) ($payload['action'] ?? 'login')));
+    $username = strtolower(trim((string) ($payload['username'] ?? '')));
     $email = strtolower(trim((string) ($payload['email'] ?? '')));
     $password = (string) ($payload['password'] ?? '');
     $role = in_array(($payload['role'] ?? 'guest'), ['guest', 'admin'], true) ? (string) $payload['role'] : 'guest';
+
+    // Allow logging in with the short "admin" username in Admin Portal.
+    if ($action === 'login' && $role === 'admin' && ($email === 'admin' || $username === 'admin')) {
+        $email = 'admin@aureliagrand.com';
+    }
 
     if ($email === '' || strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         authJson(400, ['error' => 'Please enter a valid email address (max 150 characters).']);

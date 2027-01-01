@@ -6,13 +6,13 @@ const NAV_ITEMS = [
   { id: 'home', label: 'Home' },
   { id: 'rooms', label: 'Suites & Villas' },
   { id: 'booking', label: 'Book Stay', authOnly: true },
-  { id: 'frontdesk', label: 'Front Desk', authOnly: true },
   { id: 'folio', label: 'Guest Folio', authOnly: true },
-  { id: 'admin', label: 'Admin & KPI', authOnly: true },
+  { id: 'admin', label: 'Admin & KPI', authOnly: true, adminOnly: true },
 ];
 
 const ADMIN_SUBMENUS = [
   { id: 'analytics', label: 'Occupancy & Revenue Analytics' },
+  { id: 'frontdesk', label: 'Front Desk & Check-In' },
   { id: 'rooms', label: 'Room Inventory Master' },
   { id: 'reservations', label: 'Reservation History' },
   { id: 'users', label: 'Registered Users' },
@@ -27,7 +27,12 @@ export default function Navbar({
   onLogout,
 }) {
   const isLoggedIn = Boolean(currentUser);
-  const visibleNavItems = NAV_ITEMS.filter((item) => !item.authOnly || isLoggedIn);
+  const isAdmin = currentUser?.role === 'admin';
+  const visibleNavItems = NAV_ITEMS.filter((item) => {
+    if (item.adminOnly && !isAdmin) return false;
+    if (item.authOnly && !isLoggedIn) return false;
+    return true;
+  });
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
   const dropdownRef = useRef(null);
 

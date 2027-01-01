@@ -375,12 +375,18 @@ export default function App() {
           />
         )}
 
-        {activePage === 'frontdesk' && (
+        {activePage === 'frontdesk' && isAdmin && (
           <FrontDeskPage
             rooms={rooms}
             reservations={reservations}
             onUpdateRoomStatus={handleUpdateRoomStatus}
             onTransitionReservation={handleTransitionReservation}
+          />
+        )}
+        {activePage === 'frontdesk' && !isAdmin && (
+          <AuthPage
+            onAuthSuccess={handleAuthSuccess}
+            onNavigate={navigateTo}
           />
         )}
 
@@ -404,6 +410,8 @@ export default function App() {
             onSaveRoom={handleSaveRoom}
             onDeleteRoom={handleDeleteRoom}
             onToggleHousekeeping={handleToggleHousekeeping}
+            onUpdateRoomStatus={handleUpdateRoomStatus}
+            onTransitionReservation={handleTransitionReservation}
           />
         )}
         {activePage === 'admin' && !isAdmin && (

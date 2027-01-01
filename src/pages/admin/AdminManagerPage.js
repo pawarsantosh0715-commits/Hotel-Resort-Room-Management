@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchAnalyticsData } from '../../Services/api';
 import { addDaysIso, getTodayIso } from '../../utils/dates';
+import FrontDeskPage from '../frontdesk/FrontDeskPage';
 import './AdminManagerPage.css';
 
 const EMPTY_ROOM = {
@@ -24,6 +25,7 @@ const RANGE_PRESETS = [
 
 const TAB_TITLES = {
   analytics: 'Occupancy & Revenue Analytics',
+  frontdesk: 'Front Desk & Check-In',
   rooms: 'Room Inventory Master',
   reservations: 'Reservation History',
   users: 'Registered Users',
@@ -63,6 +65,8 @@ export default function AdminManagerPage({
   onSaveRoom,
   onDeleteRoom,
   onToggleHousekeeping,
+  onUpdateRoomStatus,
+  onTransitionReservation,
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [userSearchQuery, setUserSearchQuery] = useState('');
@@ -378,6 +382,28 @@ export default function AdminManagerPage({
       <div className="ag-section-title">
         <span className="ag-eyebrow">Management Hub</span>
         <h2>{TAB_TITLES[activeTab] || 'Occupancy, Revenue & Room Master'}</h2>
+      </div>
+
+      {/* Admin Sub-Page Navigation Bar */}
+      <div className="admin-subnav" role="tablist" aria-label="Admin sections">
+        {[
+          { id: 'analytics', label: 'Occupancy & Revenue' },
+          { id: 'frontdesk', label: 'Front Desk' },
+          { id: 'rooms', label: `Room Inventory (${rooms.length})` },
+          { id: 'reservations', label: `Reservations (${reservations.length})` },
+          { id: 'users', label: `Registered Users (${users.length})` },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            className={`admin-subnav-btn ${activeTab === tab.id ? 'active' : ''}`}
+            onClick={() => onChangeTab && onChangeTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {/* 1. Occupancy & Revenue Analytics Dashboard */}
@@ -796,6 +822,16 @@ export default function AdminManagerPage({
             </div>
           </div>
         </div>
+      )}
+
+      {/* 1.5 Front Desk & Check-In Operations */}
+      {activeTab === 'frontdesk' && (
+        <FrontDeskPage
+          rooms={rooms}
+          reservations={reservations}
+          onUpdateRoomStatus={onUpdateRoomStatus}
+          onTransitionReservation={onTransitionReservation}
+        />
       )}
 
       {/* 2. Room Master Table (Task 17) */}
