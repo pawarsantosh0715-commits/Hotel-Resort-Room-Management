@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { MEAL_PLANS } from '../constants/resortConfig';
+import { saveRoomNotification } from '../Services/api';
 import './RoomDetailModal.css';
 
 export default function RoomDetailModal({ room, onClose, onBookWithPlan }) {
@@ -8,6 +9,8 @@ export default function RoomDetailModal({ room, onClose, onBookWithPlan }) {
   const [showNotifyForm, setShowNotifyForm] = useState(false);
   const [notifyEmail, setNotifyEmail] = useState('');
   const [isNotified, setIsNotified] = useState(false);
+  const [notifySaving, setNotifySaving] = useState(false);
+  const [notifyError, setNotifyError] = useState('');
 
   const images = room?.images || [];
 
@@ -23,6 +26,8 @@ export default function RoomDetailModal({ room, onClose, onBookWithPlan }) {
     setIsNotified(Boolean(saved[room.id]));
     setShowNotifyForm(false);
     setNotifyEmail(saved[room.id] || '');
+    setNotifyError('');
+    setNotifySaving(false);
   }, [room]);
 
   if (!room) return null;
@@ -34,16 +39,33 @@ export default function RoomDetailModal({ room, onClose, onBookWithPlan }) {
   const activePlan = MEAL_PLANS.find((p) => p.code === selectedPlan) || MEAL_PLANS[0];
   const nightlyTotal = room.tariff + activePlan.addonPerNight;
 
-  const handleNotifySubmit = (e) => {
+  const handleNotifySubmit = async (e) => {
     e.preventDefault();
-    if (!notifyEmail.trim()) return;
+    const email = notifyEmail.trim();
+    if (!email) return;
 
-    const saved = JSON.parse(localStorage.getItem('ag_room_notifications') || '{}');
-    saved[room.id] = notifyEmail.trim();
-    localStorage.setItem('ag_room_notifications', JSON.stringify(saved));
+    setNotifySaving(true);
+    setNotifyError('');
 
-    setIsNotified(true);
-    setShowNotifyForm(false);
+    try {
+      await saveRoomNotification({
+        roomId: room.id,
+        roomNumber: room.number,
+        roomName: room.name,
+        email,
+      });
+
+      const saved = JSON.parse(localStorage.getItem('ag_room_notifications') || '{}');
+      saved[room.id] = email;
+      localStorage.setItem('ag_room_notifications', JSON.stringify(saved));
+
+      setIsNotified(true);
+      setShowNotifyForm(false);
+    } catch (err) {
+      setNotifyError(err.message || 'Could not save notification request.');
+    } finally {
+      setNotifySaving(false);
+    }
   };
 
   return (
@@ -183,11 +205,18 @@ export default function RoomDetailModal({ room, onClose, onBookWithPlan }) {
                 value={notifyEmail}
                 onChange={(e) => setNotifyEmail(e.target.value)}
                 className="rdm-notify-input"
+                disabled={notifySaving}
               />
-              <button type="submit" className="btn-primary">
-                Confirm Alert
+              <button type="submit" className="btn-primary" disabled={notifySaving}>
+                {notifySaving ? 'Saving...' : 'Confirm Alert'}
               </button>
             </form>
+          )}
+
+          {notifyError && (
+            <div style={{ color: '#b91c1c', fontSize: '0.84rem', marginTop: '0.5rem' }}>
+              {notifyError}
+            </div>
           )}
         </div>
       </div>

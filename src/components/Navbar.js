@@ -16,6 +16,7 @@ const ADMIN_SUBMENUS = [
   { id: 'rooms', label: 'Room Inventory Master' },
   { id: 'reservations', label: 'Reservation History' },
   { id: 'users', label: 'Registered Users' },
+  { id: 'notifications', label: 'Notify Requests' },
 ];
 
 export default function Navbar({

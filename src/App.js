@@ -6,6 +6,7 @@ import {
   fetchReceptionData,
   fetchRegisteredUsers,
   fetchReservationsData,
+  fetchRoomNotifications,
   mapBackendReservation,
   mapBackendRoom,
   saveBackendRoom,
@@ -55,6 +56,7 @@ export default function App() {
   const [rooms, setRooms] = useState([]);
   const [reservations, setReservations] = useState([]);
   const [users, setUsers] = useState([]);
+  const [notifications, setNotifications] = useState([]);
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [loadingData, setLoadingData] = useState(true);
   const [syncError, setSyncError] = useState('');
@@ -136,10 +138,11 @@ export default function App() {
 
   const refreshLiveData = useCallback(async () => {
     try {
-      const [reception, resData, usersData] = await Promise.all([
+      const [reception, resData, usersData, notifData] = await Promise.all([
         fetchReceptionData(),
         fetchReservationsData(),
         fetchRegisteredUsers(),
+        fetchRoomNotifications(),
       ]);
 
       setRooms(Array.isArray(reception?.rooms) ? reception.rooms.map(mapBackendRoom) : []);
@@ -149,6 +152,9 @@ export default function App() {
           : []
       );
       setUsers(Array.isArray(usersData?.users) ? usersData.users : []);
+      setNotifications(
+        Array.isArray(notifData?.notifications) ? notifData.notifications : []
+      );
       setLastSyncedAt(new Date());
       setSyncError('');
     } catch (err) {
@@ -405,6 +411,7 @@ export default function App() {
             rooms={rooms}
             reservations={reservations}
             users={users}
+            notifications={notifications}
             lastSyncedAt={lastSyncedAt}
             onRefreshLive={refreshLiveData}
             onSaveRoom={handleSaveRoom}
