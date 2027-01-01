@@ -90,36 +90,106 @@ export const SIGNATURE_SANCTUARIES = [
     shortTitle: 'Cliff Villa',
     title: 'Presidential Cliff Villa',
     image: './assets/rooms/room-401.jpg',
-    description: 'Private heated infinity pool, two king bedrooms, and dedicated butler service perched above the sea.',
+    description:
+      'Private heated infinity pool, two king bedrooms, and dedicated butler service perched above the sea.',
   },
   {
     id: 'beach-suite',
     shortTitle: 'Beach Suite',
     title: 'Beachfront Suite',
     image: './assets/rooms/room-301.jpg',
-    description: 'Direct shoreline access, separate living pavilion, and deep soaking tub.',
+    description:
+      'Direct shoreline access, separate living pavilion, and deep soaking tub.',
   },
   {
     id: 'exec-suite',
     shortTitle: 'Executive Suite',
     title: 'Executive Lounge Suite',
     image: './assets/rooms/room-305.jpg',
-    description: 'Panoramic resort terrace, private executive lounge privileges, and dedicated studio workspace.',
+    description:
+      'Panoramic resort terrace, private executive lounge privileges, and dedicated studio workspace.',
   },
   {
     id: 'ocean-deluxe',
     shortTitle: 'Ocean Deluxe',
     title: 'Deluxe Ocean View',
     image: './assets/rooms/room-201.jpg',
-    description: 'Expansive sunset balcony, rain shower, and handcrafted coastal interiors.',
+    description:
+      'Expansive sunset balcony, rain shower, and handcrafted coastal interiors.',
   },
 ];
 
 export const GALLERY_ITEMS = [
-  { id: 'gal-1', title: 'Presidential Cliff Pool', size: 'tall', url: './assets/rooms/room-401.jpg', category: 'Villa', subtitle: 'Private heated infinity pool overlooking the coast', description: 'Perched on the resort cliffside with unobstructed ocean views and private sunset dining deck.' },
-  { id: 'gal-2', title: 'Beachfront Living Pavilion', size: 'wide', url: './assets/rooms/room-301.jpg', category: 'Suite', subtitle: 'Steps away from the private shoreline', description: 'Direct beach access with curated coastal furnishings and private cabana service.' },
-  { id: 'gal-3', title: 'Executive Terrace Suite', size: '', url: './assets/rooms/room-305.jpg', category: 'Suite', subtitle: 'Panoramic views & lounge privileges', description: 'Designed for extended stays with a private terrace and executive lounge access.' },
-  { id: 'gal-4', title: 'Ocean View King Suite', size: '', url: './assets/rooms/room-204.jpg', category: 'Deluxe', subtitle: 'Sun-drenched coastal elegance', description: 'Spacious king accommodation featuring a soaking tub and espresso bar.' },
-  { id: 'gal-5', title: 'Garden Courtyard Sanctuary', size: 'wide', url: './assets/rooms/room-104.jpg', category: 'Standard', subtitle: 'Surrounded by tropical palms', description: 'Tranquil ground-level retreat with sunrise balcony and courtyard access.' },
-  { id: 'gal-6', title: 'Sunset Horizon Wing', size: '', url: './assets/rooms/room-203.jpg', category: 'Deluxe', subtitle: 'Golden hour ocean panorama', description: 'West-facing private terrace crafted for unforgettable coastal sunsets.' },
+  {
+    id: 'gal-1',
+    title: 'Presidential Cliff Pool',
+    size: 'tall',
+    url: './assets/rooms/room-401.jpg',
+    category: 'Villa',
+    subtitle: 'Private heated infinity pool overlooking the coast',
+    description:
+      'Perched on the resort cliffside with unobstructed ocean views and private sunset dining deck.',
+    location: 'Upper Cliffside Wing, Level 4',
+    timings: 'Check-in: 2:00 PM | Check-out: 11:00 AM',
+  },
+  {
+    id: 'gal-2',
+    title: 'Beachfront Living Pavilion',
+    size: 'wide',
+    url: './assets/rooms/room-301.jpg',
+    category: 'Suite',
+    subtitle: 'Steps away from the private shoreline',
+    description:
+      'Direct beach access with curated coastal furnishings and private cabana service.',
+    location: 'Private Shoreline Wing, Level 3',
+    timings: 'Check-in: 2:00 PM | Check-out: 11:00 AM',
+  },
+  {
+    id: 'gal-3',
+    title: 'Executive Terrace Suite',
+    size: '',
+    url: './assets/rooms/room-305.jpg',
+    category: 'Suite',
+    subtitle: 'Panoramic views & lounge privileges',
+    description:
+      'Designed for extended stays with a private terrace and executive lounge access.',
+    location: 'Executive Tower, Level 3',
+    timings: 'Check-in: 2:00 PM | Check-out: 11:00 AM',
+  },
+  {
+    id: 'gal-4',
+    title: 'Ocean View King Suite',
+    size: '',
+    url: './assets/rooms/room-204.jpg',
+    category: 'Deluxe',
+    subtitle: 'Sun-drenched coastal elegance',
+    description:
+      'Spacious king accommodation featuring a soaking tub and espresso bar.',
+    location: 'Oceanfront Wing, Level 2',
+    timings: 'Check-in: 2:00 PM | Check-out: 11:00 AM',
+  },
+  {
+    id: 'gal-5',
+    title: 'Garden Courtyard Sanctuary',
+    size: 'wide',
+    url: './assets/rooms/room-104.jpg',
+    category: 'Standard',
+    subtitle: 'Surrounded by tropical palms',
+    description:
+      'Tranquil ground-level retreat with sunrise balcony and courtyard access.',
+    location: 'Ground Floor, Botanical Courtyard Wing',
+    timings: 'Check-in: 2:00 PM | Check-out: 11:00 AM',
+  },
+  {
+    id: 'gal-6',
+    title: 'Sunset Horizon Wing',
+    size: '',
+    url: './assets/rooms/room-203.jpg',
+    category: 'Deluxe',
+    subtitle: 'Golden hour ocean panorama',
+    description:
+      'West-facing private terrace crafted for unforgettable coastal sunsets.',
+    location: 'West Horizon Wing, Level 2',
+    timings: 'Check-in: 2:00 PM | Check-out: 11:00 AM',
+  },
 ];

@@ -30,7 +30,6 @@ import AboutPage from './pages/about/AboutPage';
 import ContactPage from './pages/contact/ContactPage';
 import WelcomeAudio from './pages/welcome/WelcomeAudio';
 
-
 const VALID_PAGES = new Set([
   'home',
   'rooms',
@@ -52,6 +51,7 @@ function getInitialPage() {
 
 export default function App() {
   const [activePage, setActivePage] = useState(getInitialPage);
+  const [activeAdminTab, setActiveAdminTab] = useState('analytics');
   const [rooms, setRooms] = useState([]);
   const [reservations, setReservations] = useState([]);
   const [users, setUsers] = useState([]);
@@ -96,17 +96,25 @@ export default function App() {
   const isLoggedIn = Boolean(currentUser);
   const isAdmin = currentUser?.role === 'admin';
 
-  const navigateTo = (page) => {
+  const navigateTo = (page, adminTab) => {
     let nextPage = VALID_PAGES.has(page) ? page : 'home';
     const authPages = ['booking', 'frontdesk', 'folio', 'profile', 'admin'];
     if (authPages.includes(nextPage) && !isLoggedIn) {
       nextPage = 'auth';
+    }
+    if (nextPage === 'admin' && adminTab) {
+      setActiveAdminTab(adminTab);
     }
     setActivePage(nextPage);
     if (window.location.hash !== `#${nextPage}`) {
       window.location.hash = nextPage;
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectAdminTab = (tabId) => {
+    setActiveAdminTab(tabId);
+    navigateTo('admin', tabId);
   };
 
   useEffect(() => {
@@ -221,7 +229,6 @@ export default function App() {
     refreshLiveData();
     setShowPreloader(true);
 
-    // If an admin logs in while trying to access Admin & KPI, go straight to admin
     const targetPage = user?.role === 'admin' && activePage === 'admin' ? 'admin' : 'home';
     setActivePage(targetPage);
     if (window.location.hash !== `#${targetPage}`) {
@@ -295,15 +302,16 @@ export default function App() {
     navigateTo('gallery-detail');
   };
 
-return (
-  <div className="ag-app">
-    {showPreloader && <Preloader onFinish={handlePreloaderFinish} />}
-    <WelcomeAudio />
-   
+  return (
+    <div className="ag-app">
+      {showPreloader && <Preloader onFinish={handlePreloaderFinish} />}
+      <WelcomeAudio />
 
       <Navbar
         activePage={activePage}
+        activeAdminTab={activeAdminTab}
         onNavigate={navigateTo}
+        onSelectAdminTab={handleSelectAdminTab}
         currentUser={currentUser}
         onLogout={handleLogout}
       />
@@ -386,6 +394,8 @@ return (
 
         {activePage === 'admin' && isAdmin && (
           <AdminManagerPage
+            activeTab={activeAdminTab}
+            onChangeTab={setActiveAdminTab}
             rooms={rooms}
             reservations={reservations}
             users={users}

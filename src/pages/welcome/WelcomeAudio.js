@@ -83,6 +83,7 @@ export default function WelcomeAudio() {
   return (
     <button
       type="button"
+      className="no-print"
       onClick={handleReplay}
       title="Play Welcome Message"
       style={{

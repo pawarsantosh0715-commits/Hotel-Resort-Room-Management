@@ -224,7 +224,7 @@ final class Reservation
             if ($numGuests > (int) $room['max_occupancy']) {
                 throw new InvalidArgumentException("Room max occupancy is {$room['max_occupancy']} guest(s).");
             }
-            $conflicts = $this->findConflicts($roomId, $checkIn, $checkOut);
+            $conflicts = $this->findConflicts($roomId, $checkIn, $checkOut, null, $useForUpdate);
             if ($conflicts !== []) {
                 $first = $conflicts[0];
                 throw new RuntimeException(
@@ -483,9 +483,11 @@ final class Reservation
         int $roomId,
         string $checkIn,
         string $checkOut,
-        ?int $excludeReservationId = null
+        ?int $excludeReservationId = null,
+        bool $forUpdate = false
     ): array {
         $excludeClause = $excludeReservationId !== null ? 'AND res.id != :exclude_id' : '';
+        $lockClause = $forUpdate ? ' FOR UPDATE' : '';
         $stmt = $this->db->prepare(
             "SELECT res.id, res.booking_reference, res.check_in_date, res.check_out_date, res.status,
                     g.first_name, g.last_name
@@ -496,7 +498,7 @@ final class Reservation
                {$excludeClause}
                AND res.check_in_date < :check_out
                AND res.check_out_date > :check_in
-             ORDER BY res.check_in_date ASC"
+             ORDER BY res.check_in_date ASC{$lockClause}"
         );
         $params = [
             ':room_id' => $roomId,
