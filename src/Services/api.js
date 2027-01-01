@@ -213,6 +213,7 @@ export async function loginUser({ username, email, password, role }) {
   }
   return data.user;
 }
+
 export async function registerUser({ name, email, phone, password, role }) {
   const res = await fetch(`${API_BASE}/auth.php`, {
     method: 'POST',
@@ -417,3 +418,32 @@ export async function toggleHousekeepingStatus(backendRoomId, status = null) {
   return data;
 }
 
+export async function saveRoomNotification({ roomId, roomNumber, roomName, email }) {
+  const res = await fetch(`${API_BASE}/save_notification.php`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      room_id: String(roomId || ''),
+      room_number: String(roomNumber || ''),
+      room_name: String(roomName || ''),
+      email,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || data.error || 'Could not save notification request.');
+  }
+  return data;
+}
+
+export async function fetchRoomNotifications() {
+  const res = await fetch(`${API_BASE}/get_notifications.php`, {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || data.error || 'Could not fetch notifications.');
+  }
+  return data;
+}

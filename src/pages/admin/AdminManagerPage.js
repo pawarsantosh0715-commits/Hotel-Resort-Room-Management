@@ -27,6 +27,7 @@ const TAB_TITLES = {
   rooms: 'Room Inventory Master',
   reservations: 'Reservation History',
   users: 'Registered Users',
+  notifications: 'Notify Requests',
 };
 
 const MONTH_FORMATTER = new Intl.DateTimeFormat('en-IN', {
@@ -58,6 +59,7 @@ export default function AdminManagerPage({
   rooms,
   reservations,
   users = [],
+  notifications = [],
   lastSyncedAt = null,
   onRefreshLive,
   onSaveRoom,
@@ -66,6 +68,7 @@ export default function AdminManagerPage({
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [userSearchQuery, setUserSearchQuery] = useState('');
+  const [notifySearchQuery, setNotifySearchQuery] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState(null);
   const [form, setForm] = useState(EMPTY_ROOM);
@@ -370,6 +373,16 @@ export default function AdminManagerPage({
       String(u.email || '').toLowerCase().includes(q) ||
       String(u.phone || '').toLowerCase().includes(q) ||
       String(u.role || '').toLowerCase().includes(q)
+    );
+  });
+
+  const filteredNotifications = notifications.filter((n) => {
+    const q = notifySearchQuery.toLowerCase();
+    return (
+      String(n.room_number || '').toLowerCase().includes(q) ||
+      String(n.room_name || '').toLowerCase().includes(q) ||
+      String(n.email || '').toLowerCase().includes(q) ||
+      String(n.status || '').toLowerCase().includes(q)
     );
   });
 
@@ -984,6 +997,77 @@ export default function AdminManagerPage({
                         </span>
                       </td>
                       <td>{u.created_at || '—'}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* 5. Notify Me Requests Table */}
+      {activeTab === 'notifications' && (
+        <div className="admin-panel">
+          <div className="admin-panel-header">
+            <div>
+              <h3>Notify Me Requests (Live Database: {notifications.length})</h3>
+              {lastSyncedAt && (
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  Auto-syncing every 5s · Last synced: {lastSyncedAt.toLocaleTimeString()}
+                </span>
+              )}
+            </div>
+            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              {onRefreshLive && (
+                <button type="button" className="btn-outline" style={{ padding: '0.45rem 0.9rem' }} onClick={onRefreshLive}>
+                  Refresh Live
+                </button>
+              )}
+              <input
+                type="search"
+                className="admin-search-input"
+                placeholder="Search room, email, status..."
+                value={notifySearchQuery}
+                onChange={(e) => setNotifySearchQuery(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="ag-table-wrap">
+            <table className="ag-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Room</th>
+                  <th>Email</th>
+                  <th>Status</th>
+                  <th>Requested At</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredNotifications.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
+                      No notification requests yet.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredNotifications.map((n) => (
+                    <tr key={n.id}>
+                      <td><strong>#{n.id}</strong></td>
+                      <td>#{n.room_number} ({n.room_name})</td>
+                      <td>{n.email}</td>
+                      <td>
+                        <span
+                          className={`ag-status-badge ${
+                            n.status === 'Notified' ? 'status-available' : 'status-cleaning'
+                          }`}
+                        >
+                          {n.status}
+                        </span>
+                      </td>
+                      <td>{n.created_at || '—'}</td>
                     </tr>
                   ))
                 )}
